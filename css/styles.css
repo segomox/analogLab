@@ -21,38 +21,70 @@ html, body {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.97);
   border-bottom: 1px solid #e5e7eb;
 }
 
 .status-bar-inner {
   max-width: 820px;
   margin: 0 auto;
-  padding: 10px 20px;
+  padding: 0 20px;
+  min-height: 48px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+}
+
+/* Sekmeler */
+.tab-group {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.tab-btn {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #6b7280;
+  padding: 13px 12px 11px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab-btn:hover {
+  color: #111827;
+}
+
+.tab-btn.active {
+  color: #111827;
+  border-bottom-color: #111827;
+}
+
+.bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
 }
 
 .counter {
-  font-size: 0.9rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  color: #374151;
-}
-
-.bar-actions {
-  display: flex;
-  gap: 8px;
+  color: #4b5563;
+  margin-right: 4px;
 }
 
 .btn {
   border: 1px solid #d1d5db;
   background: #ffffff;
   color: #111827;
-  padding: 6px 14px;
-  border-radius: 5px;
-  font-size: 0.86rem;
+  padding: 6px 13px;
+  border-radius: 4px;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
 }
@@ -85,8 +117,8 @@ html, body {
 
 .exam-header {
   text-align: center;
-  padding-bottom: 18px;
-  margin-bottom: 24px;
+  padding-bottom: 16px;
+  margin-bottom: 22px;
   border-bottom: 2px solid #111827;
 }
 
@@ -99,15 +131,10 @@ html, body {
 }
 
 .exam-header h1 {
-  margin: 6px 0 6px;
+  margin: 6px 0 0;
   font-size: 1.45rem;
   font-weight: 700;
   color: #111827;
-}
-
-.exam-header .meta {
-  font-size: 0.9rem;
-  color: #4b5563;
 }
 
 /* Sonuç Özeti */
@@ -120,7 +147,7 @@ html, body {
 }
 
 .result-score-line {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -189,7 +216,7 @@ html, body {
   margin: 0 auto;
 }
 
-/* Şıklar */
+/* Çoktan Seçmeli Şıklar */
 .options {
   display: flex;
   flex-direction: column;
@@ -243,7 +270,32 @@ html, body {
   flex: 1;
 }
 
-/* Çözüm Kutusu (Sınav bitiminde görünür) */
+/* Açık Uçlu Cevap Alanı */
+.open-input {
+  width: 100%;
+  min-height: 82px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #111827;
+  font-family: inherit;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.open-input:focus {
+  outline: none;
+  border-color: #111827;
+}
+
+.open-input:disabled {
+  background: #f9fafb;
+  color: #374151;
+}
+
+/* Çözüm Kutusu */
 .solution-box {
   margin-top: 12px;
   padding: 10px 14px;
@@ -275,6 +327,11 @@ html, body {
   color: #b91c1c;
 }
 
+.expected-ans {
+  margin-bottom: 5px;
+  color: #111827;
+}
+
 .finish-wrap {
   margin-top: 32px;
   padding-top: 20px;
@@ -289,5 +346,9 @@ html, body {
   .paper {
     padding: 0;
     max-width: 100%;
+  }
+  .open-input {
+    border: 1px solid #9ca3af;
+    min-height: 90px;
   }
 }

@@ -1,11 +1,11 @@
 /* ============================================================================
- * Analog Haberleşme Laboratuvarı Final Sınavı — Sade Sınav Kâğıdı Mantığı
+ * Analog Haberleşme Laboratuvarı — Sade Sınav Kâğıdı (Çoktan Seçmeli + Klasik)
  * ============================================================================ */
 
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "analog_comm_lab_paper_v2";
+  const STORAGE_KEY = "analog_comm_lab_paper_v4";
   const LETTERS = ["A", "B", "C", "D", "E"];
 
   const ALL_QUESTIONS = [
@@ -14,7 +14,20 @@
   ];
   const QUESTION_BY_ID = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
 
-  // Ardışık aynı deneyden soru gelmeyecek şekilde dengeli karıştırma
+  // Çoktan seçmeli ifadeye ("aşağıdakilerden hangisidir" vb.) sahip 10 sorunun açık uçlu uyarlaması
+  const OPEN_ENDED_OVERRIDES = {
+    "L1-04": "Aşağıdaki osiloskop ekranında Lab 01'deki pasif Yüksek Geçiren Filtre (HPF: <code>C2 = 15 nF</code>, <code>R2 = 2.2 kΩ</code>, <code>f_c ≈ 4.82 kHz</code>) girişine <code>2000 Hz</code> kare dalga uygulandığında elde edilen çıkış (CH1) görülmektedir. Çıkışın neden sinüs, üçgen veya kare gibi belirgin bir dalga şekli olmadığını açıklayınız.",
+    "L1-06": "Merkez frekansı <code>f_0 ≈ 10.73 kHz</code> olan Lab 01'deki pasif BPF girişine fonksiyon üretecinden <code>3300 Hz</code> frekanslı bir <strong>kare dalga</strong> uygulanıyor. Osiloskopta BPF çıkışında (CH1) gözlemlenecek baskın işaretin türünü ve frekansını hesaplayarak açıklayınız.",
+    "L1-12": "Fonksiyon üretecinden <code>1 kHz</code> ile <code>9 kHz</code> arasında <code>2 Vpp</code> sinüs uygulanarak test edilen bir devrede çıkış genliği frekans arttıkça <code>0.41 Vpp → 1.28 Vpp → 1.44 Vpp → 1.56 Vpp → 1.76 Vpp</code> şeklinde sürekli artıyor. Bu devrenin hangi tür pasif filtre olduğunu gerekçesiyle yazınız.",
+    "L2-09": "<code>5 kHz</code> frekanslı bir <strong>kare dalga</strong> mesaj işareti <code>100 kHz</code> sinüs taşıyıcı ile DSB-SC modüle ediliyor. Oluşan DSB-SC işaretinin frekans bileşenlerini (harmonik konumlarını) belirleyiniz.",
+    "L3-14": "<code>f_m = 1 kHz</code>, <code>f_c = 25 kHz</code> ve <code>m_a = 0.5</code> olan bir AM işaretini demodüle edecek zarf dedektöründe <code>C1 = 100 nF</code> kullanılıyor. <code>1/f_c ≪ τ ≪ 1/f_m</code> tasarım kuralına uygun bir toplam direnç (<code>R_top = R1 + R2</code>) ve zaman sabiti (<code>τ</code>) değeri hesaplayarak öneriniz.",
+    "L4-05": "Lab 04 Step 11 sorusu: Bir <strong>AM</strong> işareti, DSB için kullanılan <strong>koherent demodülatör (çarpım + LPF)</strong> ile demodüle edilebilir mi? Frekans uzayı açısından matematiksel ifadelerle açıklayınız.",
+    "L4-11": "Aşağıdaki DSA spektrumu (<code>Span: 100 kHz</code>) aynı mesaj ve aynı taşıyıcıyla üretilmiş iki farklı modülasyonu (Kırmızı ve Mavi) göstermektedir. Bu grafiğe göre iki modülasyon türünü, mesaj frekansını ve bant genişliklerini belirleyiniz.",
+    "L5-11": "Aynı mesaj işareti (bant genişliği <code>W</code>) için AM, DSB-SC ve SSB sistemlerini bant genişliği ve güç verimi açısından karşılaştırınız.",
+    "L6-01": "Aşağıdaki osiloskop çıktısında (Lab 06 Step 4) CH0 mesaj işaretini, CH1 ise FM modüleli işareti göstermektedir. FM işaretinde taşıyıcı frekansının neden ve nasıl değiştiğini açıklayınız.",
+    "L6-05": "FM haberleşme sistemlerinin iletim kanalındaki elektriksel gürültüye karşı AM, DSB-SC ve SSB'ye kıyasla neden daha dayanıklı olduğunu açıklayınız."
+  };
+
   function buildInterleavedOrder(seed) {
     let a = seed >>> 0;
     function rand() {
@@ -60,11 +73,19 @@
     return result;
   }
 
-  function createState(seed = 20261227) {
+  function createState() {
     return {
-      order: buildInterleavedOrder(seed),
-      answers: {},
-      finished: false
+      activeTab: "mcq", // "mcq" | "open"
+      mcq: {
+        order: buildInterleavedOrder(20261227),
+        answers: {},
+        finished: false
+      },
+      open: {
+        order: buildInterleavedOrder(20269913),
+        answers: {}, // { [id]: string }
+        finished: false
+      }
     };
   }
 
@@ -72,11 +93,11 @@
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createState();
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed.order) || parsed.order.length !== ALL_QUESTIONS.length) {
-        return createState();
-      }
-      return { ...createState(), ...parsed };
+      const p = JSON.parse(raw);
+      const def = createState();
+      if (!p.mcq || !Array.isArray(p.mcq.order) || p.mcq.order.length !== ALL_QUESTIONS.length) p.mcq = def.mcq;
+      if (!p.open || !Array.isArray(p.open.order) || p.open.order.length !== ALL_QUESTIONS.length) p.open = def.open;
+      return { ...def, ...p };
     } catch {
       return createState();
     }
@@ -92,9 +113,12 @@
 
   let state = loadState();
 
+  const tabMcq = document.getElementById("tabMcq");
+  const tabOpen = document.getElementById("tabOpen");
   const elCounter = document.getElementById("answeredCounter");
   const elList = document.getElementById("examQuestions");
   const elResultBanner = document.getElementById("resultBanner");
+  const elResultLabel = document.getElementById("resultLabel");
   const elResultScore = document.getElementById("resultScoreText");
   const elResultDetail = document.getElementById("resultDetailText");
   const elFinishWrap = document.getElementById("finishWrap");
@@ -103,11 +127,28 @@
   const btnResetTop = document.getElementById("btnResetTop");
 
   function updateCounter() {
-    const count = Object.keys(state.answers).length;
-    elCounter.textContent = `İşaretlenen: ${count} / ${ALL_QUESTIONS.length}`;
+    if (state.activeTab === "mcq") {
+      const count = Object.keys(state.mcq.answers).length;
+      elCounter.textContent = `İşaretlenen: ${count} / ${ALL_QUESTIONS.length}`;
+    } else {
+      const count = Object.values(state.open.answers).filter((v) => v && v.trim().length > 0).length;
+      elCounter.textContent = `Yanıtlanan: ${count} / ${ALL_QUESTIONS.length}`;
+    }
   }
 
-  function renderAll() {
+  function updateTabUI() {
+    const isMcq = state.activeTab === "mcq";
+    tabMcq.classList.toggle("active", isMcq);
+    tabMcq.setAttribute("aria-selected", String(isMcq));
+    tabOpen.classList.toggle("active", !isMcq);
+    tabOpen.setAttribute("aria-selected", String(!isMcq));
+
+    btnFinishTop.textContent = isMcq ? "Sınavı Bitir" : "Cevap Anahtarını Göster";
+    btnFinishBottom.textContent = isMcq ? "Sınavı Bitir ve Değerlendir" : "Sınavı Bitir ve Cevap Anahtarını Göster";
+  }
+
+  function renderMcq() {
+    const m = state.mcq;
     elList.innerHTML = "";
     updateCounter();
 
@@ -115,20 +156,18 @@
     let wrong = 0;
     let blank = 0;
 
-    state.order.forEach((id, idx) => {
+    m.order.forEach((id, idx) => {
       const q = QUESTION_BY_ID.get(id);
-      const userAns = state.answers[id];
+      const userAns = m.answers[id];
 
       const article = document.createElement("article");
       article.className = "question-item";
 
-      // Soru metni
       const stem = document.createElement("p");
       stem.className = "q-stem";
       stem.innerHTML = `<span class="q-num">${idx + 1}.</span>${q.question}`;
       article.appendChild(stem);
 
-      // Görsel (varsa)
       if (q.visual) {
         const visBox = document.createElement("div");
         visBox.className = "q-visual";
@@ -144,7 +183,6 @@
         article.appendChild(visBox);
       }
 
-      // Şıklar
       const optsWrap = document.createElement("div");
       optsWrap.className = "options";
 
@@ -154,23 +192,20 @@
 
         const input = document.createElement("input");
         input.type = "radio";
-        input.name = `q_${id}`;
+        input.name = `mcq_${id}`;
         input.value = String(optIdx);
         input.checked = userAns === optIdx;
-        input.disabled = state.finished;
+        input.disabled = m.finished;
 
-        if (!state.finished && userAns === optIdx) {
-          lbl.classList.add("is-selected");
-        }
-
-        if (state.finished) {
+        if (!m.finished && userAns === optIdx) lbl.classList.add("is-selected");
+        if (m.finished) {
           if (optIdx === q.answer) lbl.classList.add("is-correct");
           else if (userAns === optIdx && userAns !== q.answer) lbl.classList.add("is-wrong");
         }
 
         input.addEventListener("change", () => {
-          if (state.finished) return;
-          state.answers[id] = optIdx;
+          if (m.finished) return;
+          m.answers[id] = optIdx;
           saveState();
           updateCounter();
           optsWrap.querySelectorAll(".opt-label").forEach((l, i) => {
@@ -194,8 +229,7 @@
 
       article.appendChild(optsWrap);
 
-      // Sınav bitirildiyse çözüm kutusu
-      if (state.finished) {
+      if (m.finished) {
         const isOk = userAns === q.answer;
         if (userAns === undefined) blank++;
         else if (isOk) correct++;
@@ -216,8 +250,9 @@
       elList.appendChild(article);
     });
 
-    if (state.finished) {
+    if (m.finished) {
       const score = Math.round((correct / ALL_QUESTIONS.length) * 100);
+      elResultLabel.textContent = "Sınav Sonucu:";
       elResultScore.textContent = `${score} / 100`;
       elResultDetail.textContent = `Doğru: ${correct} • Yanlış: ${wrong} • Boş: ${blank}`;
       elResultBanner.classList.remove("hidden");
@@ -230,32 +265,132 @@
     }
   }
 
-  function finishExam() {
-    if (state.finished) return;
-    const answered = Object.keys(state.answers).length;
-    const remaining = ALL_QUESTIONS.length - answered;
-    if (remaining > 0) {
-      if (!confirm(`${remaining} soru boş bırakılmış. Sınavı bitirip değerlendirmek istiyor musunuz?`)) {
+  function renderOpenEnded() {
+    const o = state.open;
+    elList.innerHTML = "";
+    updateCounter();
+
+    let filled = 0;
+
+    o.order.forEach((id, idx) => {
+      const q = QUESTION_BY_ID.get(id);
+      const val = o.answers[id] || "";
+      if (val.trim().length > 0) filled++;
+
+      const article = document.createElement("article");
+      article.className = "question-item";
+
+      const stem = document.createElement("p");
+      stem.className = "q-stem";
+      const openText = OPEN_ENDED_OVERRIDES[id] || q.question;
+      stem.innerHTML = `<span class="q-num">${idx + 1}.</span>${openText}`;
+      article.appendChild(stem);
+
+      if (q.visual) {
+        const visBox = document.createElement("div");
+        visBox.className = "q-visual";
+        if (q.visual.caption) {
+          const cap = document.createElement("div");
+          cap.className = "q-visual-caption";
+          cap.textContent = q.visual.caption;
+          visBox.appendChild(cap);
+        }
+        const mount = document.createElement("div");
+        window.LabVisuals.renderVisual(mount, q.visual);
+        visBox.appendChild(mount);
+        article.appendChild(visBox);
+      }
+
+      const ta = document.createElement("textarea");
+      ta.className = "open-input";
+      ta.placeholder = "Cevabınızı ve hesaplama adımlarını buraya yazınız...";
+      ta.value = val;
+      ta.disabled = o.finished;
+      ta.addEventListener("input", () => {
+        o.answers[id] = ta.value;
+        saveState();
+        updateCounter();
+      });
+      article.appendChild(ta);
+
+      if (o.finished) {
+        const sol = document.createElement("div");
+        sol.className = "solution-box";
+        sol.innerHTML =
+          `<div class="expected-ans"><strong>Beklenen Cevap:</strong> ${q.options[q.answer]}</div>` +
+          `<div><strong>Çözüm:</strong> ${q.explanation}</div>`;
+        article.appendChild(sol);
+      }
+
+      elList.appendChild(article);
+    });
+
+    if (o.finished) {
+      elResultLabel.textContent = "Klasik Sınav Cevap Anahtarı Açıldı:";
+      elResultScore.textContent = `${filled} / ${ALL_QUESTIONS.length} Yanıtlandı`;
+      elResultDetail.textContent = "Her sorunun altındaki beklenen cevap ve çözüm adımlarıyla kendi yanıtlarınızı karşılaştırabilirsiniz.";
+      elResultBanner.classList.remove("hidden");
+      btnFinishTop.classList.add("hidden");
+      elFinishWrap.classList.add("hidden");
+    } else {
+      elResultBanner.classList.add("hidden");
+      btnFinishTop.classList.remove("hidden");
+      elFinishWrap.classList.remove("hidden");
+    }
+  }
+
+  function render() {
+    updateTabUI();
+    if (state.activeTab === "mcq") renderMcq();
+    else renderOpenEnded();
+  }
+
+  function switchTab(tab) {
+    if (state.activeTab === tab) return;
+    state.activeTab = tab;
+    saveState();
+    render();
+    window.scrollTo({ top: 0 });
+  }
+
+  function finishCurrent() {
+    if (state.activeTab === "mcq") {
+      if (state.mcq.finished) return;
+      const remaining = ALL_QUESTIONS.length - Object.keys(state.mcq.answers).length;
+      if (remaining > 0 && !confirm(`${remaining} soru boş bırakılmış. Sınavı bitirip değerlendirmek istiyor musunuz?`)) {
         return;
       }
+      state.mcq.finished = true;
+    } else {
+      if (state.open.finished) return;
+      if (!confirm("Klasik sınavı bitirip tüm soruların cevap anahtarını açmak istiyor musunuz?")) {
+        return;
+      }
+      state.open.finished = true;
     }
-    state.finished = true;
     saveState();
-    renderAll();
+    render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function resetExam() {
-    if (!confirm("Tüm cevaplar silinip sorular yeniden karıştırılsın mı?")) return;
-    state = createState(Date.now());
+  function resetCurrent() {
+    const label = state.activeTab === "mcq" ? "Çoktan Seçmeli" : "Klasik (Açık Uçlu)";
+    if (!confirm(`${label} sekmesindeki tüm yanıtlar silinip sorular yeniden karıştırılsın mı?`)) return;
+    if (state.activeTab === "mcq") {
+      state.mcq = { order: buildInterleavedOrder(Date.now()), answers: {}, finished: false };
+    } else {
+      state.open = { order: buildInterleavedOrder(Date.now() + 7919), answers: {}, finished: false };
+    }
     saveState();
-    renderAll();
+    render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  btnFinishTop.addEventListener("click", finishExam);
-  btnFinishBottom.addEventListener("click", finishExam);
-  btnResetTop.addEventListener("click", resetExam);
+  tabMcq.addEventListener("click", () => switchTab("mcq"));
+  tabOpen.addEventListener("click", () => switchTab("open"));
+  btnFinishTop.addEventListener("click", finishCurrent);
+  btnFinishBottom.addEventListener("click", finishCurrent);
+  btnResetTop.addEventListener("click", resetCurrent);
 
-  renderAll();
+  render();
 })();
