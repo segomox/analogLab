@@ -1,14 +1,24 @@
 /* ============================================================================
- * Analog Haberleşme Laboratuvarı — Görselleştirme Motoru
- * - Canvas Osiloskop (NI ELVIS II / 10x8 Graticule)
- * - Canvas DSA Spektrum Analizörü (Linear RMS / Power mW)
- * - SVG Devre Şemaları (LPF, HPF, BPF, Zarf Dedektörü, 2. Derece FM LPF, ZCD)
+ * Analog Haberleşme Laboratuvarı — Akademik Baskı Stili Görselleştirme Motoru
+ * (Beyaz arkaplanlı Osiloskop, DSA Spektrum Analizörü ve SVG Devre Şemaları)
  * ============================================================================ */
 
 (function (global) {
   "use strict";
 
   const TWO_PI = Math.PI * 2;
+
+  // Koyu tema renklerini beyaz sınav kâğıdında yüksek kontrastlı akademik renklere çevirir
+  function paperColor(col) {
+    const map = {
+      "#38bdf8": "#1d4ed8", // lacivert/mavi
+      "#f43f5e": "#be123c", // koyu kırmızı
+      "#22c55e": "#15803d", // koyu yeşil
+      "#f59e0b": "#b45309", // koyu turuncu/kahve
+      "#94a3b8": "#475569"  // koyu gri
+    };
+    return map[col] || col || "#1d4ed8";
+  }
 
   function evalWaveSamples(wave, tTotal, nSamples) {
     const dt = tTotal / (nSamples - 1);
@@ -145,7 +155,7 @@
     if (type === "hpf_spikes") {
       const A = wave.amp || 1.0;
       const f = wave.freq || 2000;
-      const tau = wave.tau || 33e-6; // R=2.2k, C=15n -> 33 us
+      const tau = wave.tau || 33e-6;
       const T = 1 / f;
       const halfT = T / 2;
       for (let i = 0; i < nSamples; i++) {
@@ -161,7 +171,6 @@
     }
 
     if (type === "envelope_sim") {
-      // Fiziksel diyot + RC zarf dedektörü simülasyonu
       const Ac = wave.Ac || 1.5;
       const ma = wave.ma !== undefined ? wave.ma : 0.7;
       const fm = wave.fm || 1000;
@@ -190,10 +199,10 @@
     return y;
   }
 
-  /* ---------------------- OSİLOSKOP ÇİZİCİ ---------------------- */
+  /* ---------------------- OSİLOSKOP ÇİZİCİ (BEYAZ BASKI) ---------------------- */
   function renderScope(mount, cfg) {
-    const W = 780;
-    const H = 410;
+    const W = 760;
+    const H = 370;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const canvas = document.createElement("canvas");
     canvas.width = W * dpr;
@@ -203,49 +212,43 @@
     const ctx = canvas.getContext("2d");
     ctx.scale(dpr, dpr);
 
-    // Arka plan
-    ctx.fillStyle = "#061018";
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, W, H);
 
-    // Üst bilgi barı
-    const padL = 54, padR = 20, padT = 38, padB = 34;
+    const padL = 50, padR = 18, padT = 34, padB = 30;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const xDivs = cfg.xDivs || 10;
     const yDivs = cfg.yDivs || 8;
 
-    ctx.fillStyle = "#0c1b2a";
-    ctx.fillRect(0, 0, W, 30);
-    ctx.strokeStyle = "#1d354f";
+    // Üst bilgi şeridi
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(0, 0, W, 26);
+    ctx.strokeStyle = "#cbd5e1";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(0, 30);
-    ctx.lineTo(W, 30);
+    ctx.moveTo(0, 26);
+    ctx.lineTo(W, 26);
     ctx.stroke();
 
-    // Üst bilgi metinleri
-    ctx.font = "600 12px 'JetBrains Mono', ui-monospace, monospace";
-    let hx = 14;
+    ctx.font = "600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+    let hx = 12;
     const traces = cfg.traces || [];
     traces.forEach((tr) => {
-      ctx.fillStyle = tr.color || "#38bdf8";
+      ctx.fillStyle = paperColor(tr.color);
       const txt = `${tr.label}: ${tr.vPerDivLabel || (tr.vPerDiv + " V/div")}`;
-      ctx.fillText(txt, hx, 20);
-      hx += ctx.measureText(txt).width + 20;
+      ctx.fillText(txt, hx, 17);
+      hx += ctx.measureText(txt).width + 18;
     });
-    ctx.fillStyle = "#fde68a";
+    ctx.fillStyle = "#111827";
     const timeText = `Timebase: ${cfg.timePerDivLabel || ""}`;
-    ctx.fillText(timeText, W - ctx.measureText(timeText).width - 14, 20);
-
-    // Plot alanı arka planı
-    ctx.fillStyle = "#040b12";
-    ctx.fillRect(padL, padT, plotW, plotH);
+    ctx.fillText(timeText, W - ctx.measureText(timeText).width - 12, 17);
 
     // Izgara (10x8)
     for (let i = 0; i <= xDivs; i++) {
       const x = padL + (i / xDivs) * plotW;
-      ctx.strokeStyle = i === xDivs / 2 ? "#2b4d6f" : "#13263a";
-      ctx.lineWidth = i === xDivs / 2 ? 1.4 : 1;
+      ctx.strokeStyle = i === xDivs / 2 ? "#64748b" : "#e2e8f0";
+      ctx.lineWidth = i === xDivs / 2 ? 1.2 : 1;
       ctx.beginPath();
       ctx.moveTo(x, padT);
       ctx.lineTo(x, padT + plotH);
@@ -253,18 +256,18 @@
     }
     for (let j = 0; j <= yDivs; j++) {
       const y = padT + (j / yDivs) * plotH;
-      ctx.strokeStyle = j === yDivs / 2 ? "#2b4d6f" : "#13263a";
-      ctx.lineWidth = j === yDivs / 2 ? 1.4 : 1;
+      ctx.strokeStyle = j === yDivs / 2 ? "#64748b" : "#e2e8f0";
+      ctx.lineWidth = j === yDivs / 2 ? 1.2 : 1;
       ctx.beginPath();
       ctx.moveTo(padL, y);
       ctx.lineTo(padL + plotW, y);
       ctx.stroke();
     }
 
-    // Merkez eksen alt çizgileri (5 alt bölme)
+    // Merkez eksen alt çizgileri
     const midY = padT + plotH / 2;
     const midX = padL + plotW / 2;
-    ctx.strokeStyle = "#365f87";
+    ctx.strokeStyle = "#64748b";
     ctx.lineWidth = 1;
     for (let k = 0; k <= xDivs * 5; k++) {
       const x = padL + (k / (xDivs * 5)) * plotW;
@@ -281,9 +284,9 @@
       ctx.stroke();
     }
 
-    // Y ekseni bölme etiketleri (div cinsinden: +4 .. -4)
-    ctx.fillStyle = "#7c98b6";
-    ctx.font = "11px 'JetBrains Mono', ui-monospace, monospace";
+    // Bölme etiketleri
+    ctx.fillStyle = "#475569";
+    ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "right";
     for (let j = 0; j <= yDivs; j++) {
       const divVal = yDivs / 2 - j;
@@ -292,15 +295,14 @@
       ctx.fillText(label, padL - 7, y + 4);
     }
 
-    // X ekseni bölme etiketleri
     ctx.textAlign = "center";
     for (let i = 0; i <= xDivs; i++) {
       const x = padL + (i / xDivs) * plotW;
-      ctx.fillText(i + " div", x, padT + plotH + 18);
+      ctx.fillText(i + " div", x, padT + plotH + 16);
     }
     ctx.textAlign = "left";
 
-    // Sinyal çizimleri (clip içinde)
+    // Dalga çizimleri
     ctx.save();
     ctx.beginPath();
     ctx.rect(padL, padT, plotW, plotH);
@@ -312,11 +314,11 @@
     traces.forEach((tr) => {
       const samples = evalWaveSamples(tr.wave, tTotal, nSamples);
       const vPerDiv = tr.vPerDiv || 1;
-      const posDiv = tr.posDiv || 0; // dikey pozisyon (bölme)
+      const posDiv = tr.posDiv || 0;
       const pxPerDivY = plotH / yDivs;
 
-      ctx.strokeStyle = tr.color || "#38bdf8";
-      ctx.lineWidth = tr.lineWidth || 1.8;
+      ctx.strokeStyle = paperColor(tr.color);
+      ctx.lineWidth = tr.lineWidth || 1.7;
       if (tr.dashed) ctx.setLineDash([6, 4]);
       else ctx.setLineDash([]);
 
@@ -332,12 +334,12 @@
       ctx.setLineDash([]);
     });
 
-    // Opsiyonel imleçler (cursor)
     if (cfg.cursors && cfg.cursors.length) {
       const pxPerDivY = plotH / yDivs;
       const pxPerDivX = plotW / xDivs;
       cfg.cursors.forEach((c) => {
-        ctx.strokeStyle = c.color || "#f59e0b";
+        const col = paperColor(c.color || "#b45309");
+        ctx.strokeStyle = col;
         ctx.lineWidth = 1.2;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
@@ -348,8 +350,8 @@
           ctx.stroke();
           ctx.setLineDash([]);
           if (c.label) {
-            ctx.fillStyle = c.color || "#f59e0b";
-            ctx.font = "600 11px 'JetBrains Mono', monospace";
+            ctx.fillStyle = col;
+            ctx.font = "600 10.5px ui-monospace, monospace";
             ctx.fillText(c.label, padL + 6, y - 4);
           }
         } else if (c.axis === "x") {
@@ -359,9 +361,9 @@
           ctx.stroke();
           ctx.setLineDash([]);
           if (c.label) {
-            ctx.fillStyle = c.color || "#f59e0b";
-            ctx.font = "600 11px 'JetBrains Mono', monospace";
-            ctx.fillText(c.label, x + 5, padT + 15);
+            ctx.fillStyle = col;
+            ctx.font = "600 10.5px ui-monospace, monospace";
+            ctx.fillText(c.label, x + 5, padT + 14);
           }
         }
       });
@@ -369,18 +371,17 @@
 
     ctx.restore();
 
-    // Çerçeve
-    ctx.strokeStyle = "#2b4d6f";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1.2;
     ctx.strokeRect(padL, padT, plotW, plotH);
 
     mount.appendChild(canvas);
   }
 
-  /* ---------------------- DSA SPEKTRUM ANALİZÖRÜ ÇİZİCİ ---------------------- */
+  /* ---------------------- DSA SPEKTRUM ANALİZÖRÜ (BEYAZ BASKI) ---------------------- */
   function renderSpectrum(mount, cfg) {
-    const W = 780;
-    const H = 370;
+    const W = 760;
+    const H = 330;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const canvas = document.createElement("canvas");
     canvas.width = W * dpr;
@@ -390,27 +391,26 @@
     const ctx = canvas.getContext("2d");
     ctx.scale(dpr, dpr);
 
-    ctx.fillStyle = "#061018";
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, W, H);
 
-    // Üst DSA başlık şeridi
-    ctx.fillStyle = "#0c1b2a";
-    ctx.fillRect(0, 0, W, 30);
-    ctx.strokeStyle = "#1d354f";
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(0, 0, W, 26);
+    ctx.strokeStyle = "#cbd5e1";
     ctx.beginPath();
-    ctx.moveTo(0, 30);
-    ctx.lineTo(W, 30);
+    ctx.moveTo(0, 26);
+    ctx.lineTo(W, 26);
     ctx.stroke();
 
-    ctx.font = "600 12px 'JetBrains Mono', ui-monospace, monospace";
-    ctx.fillStyle = "#38bdf8";
-    ctx.fillText(cfg.headerLeft || "NI ELVIS II DSA — Linear / RMS", 14, 20);
+    ctx.font = "600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#111827";
+    ctx.fillText(cfg.headerLeft || "NI ELVIS II DSA — Linear / RMS", 12, 17);
     if (cfg.headerRight) {
-      ctx.fillStyle = "#fde68a";
-      ctx.fillText(cfg.headerRight, W - ctx.measureText(cfg.headerRight).width - 14, 20);
+      ctx.fillStyle = "#374151";
+      ctx.fillText(cfg.headerRight, W - ctx.measureText(cfg.headerRight).width - 12, 17);
     }
 
-    const padL = 62, padR = 26, padT = 44, padB = 46;
+    const padL = 58, padR = 24, padT = 38, padB = 42;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
@@ -420,68 +420,53 @@
     const yUnit = cfg.yUnit || "Vrms";
     const xUnit = cfg.xUnit || "kHz";
 
-    ctx.fillStyle = "#040b12";
-    ctx.fillRect(padL, padT, plotW, plotH);
-
-    // Yatay ızgara
     const ySteps = cfg.ySteps || 5;
-    ctx.font = "11px 'JetBrains Mono', ui-monospace, monospace";
+    ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
     for (let i = 0; i <= ySteps; i++) {
       const val = (yMax * i) / ySteps;
       const y = padT + plotH - (i / ySteps) * plotH;
-      ctx.strokeStyle = "#13263a";
+      ctx.strokeStyle = "#e2e8f0";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(padL, y);
       ctx.lineTo(padL + plotW, y);
       ctx.stroke();
 
-      ctx.fillStyle = "#8aa5c2";
+      ctx.fillStyle = "#475569";
       ctx.textAlign = "right";
-      ctx.fillText(val.toFixed(val < 10 && val % 1 !== 0 ? 2 : 1), padL - 8, y + 4);
+      ctx.fillText(val.toFixed(val < 10 && val % 1 !== 0 ? 2 : 1), padL - 7, y + 4);
     }
 
-    // Dikey ızgara
     const xStep = cfg.xStep || ((fMax - fMin) / 10);
     ctx.textAlign = "center";
     for (let f = fMin; f <= fMax + 1e-6; f += xStep) {
       const x = padL + ((f - fMin) / (fMax - fMin)) * plotW;
-      ctx.strokeStyle = "#13263a";
+      ctx.strokeStyle = "#e2e8f0";
       ctx.beginPath();
       ctx.moveTo(x, padT);
       ctx.lineTo(x, padT + plotH);
       ctx.stroke();
-      ctx.fillStyle = "#8aa5c2";
-      ctx.fillText(Number(f.toFixed(2)), x, padT + plotH + 17);
+      ctx.fillStyle = "#475569";
+      ctx.fillText(Number(f.toFixed(2)), x, padT + plotH + 15);
     }
 
-    // Eksen isimleri
-    ctx.fillStyle = "#bae6fd";
-    ctx.font = "600 11.5px 'Inter', sans-serif";
+    ctx.fillStyle = "#111827";
+    ctx.font = "600 11px -apple-system, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(`Frekans (${xUnit})`, padL + plotW / 2, H - 10);
+    ctx.fillText(`Frekans (${xUnit})`, padL + plotW / 2, H - 8);
 
     ctx.save();
-    ctx.translate(16, padT + plotH / 2);
+    ctx.translate(15, padT + plotH / 2);
     ctx.rotate(-Math.PI / 2);
     ctx.fillText(`Genlik (${yUnit})`, 0, 0);
     ctx.restore();
 
-    // Taban gürültüsü çizgisi
-    ctx.strokeStyle = "#1e3a5f";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(padL, padT + plotH - 1);
-    ctx.lineTo(padL + plotW, padT + plotH - 1);
-    ctx.stroke();
-
-    // Tepeler (peaks)
     const roleColors = {
-      carrier: "#f43f5e",
-      sideband: "#38bdf8",
-      message: "#22c55e",
-      dc: "#94a3b8",
-      warn: "#f59e0b"
+      carrier: "#be123c",
+      sideband: "#1d4ed8",
+      message: "#15803d",
+      dc: "#64748b",
+      warn: "#b45309"
     };
 
     const peaks = cfg.peaks || [];
@@ -489,11 +474,10 @@
       const x = padL + ((p.f - fMin) / (fMax - fMin)) * plotW;
       const h = Math.min(1, p.amp / yMax) * plotH;
       const y = padT + plotH - h;
-      const col = p.color || roleColors[p.role] || "#38bdf8";
+      const col = p.color ? paperColor(p.color) : (roleColors[p.role] || "#1d4ed8");
 
-      // Çubuk
       ctx.strokeStyle = col;
-      ctx.lineWidth = p.dashed ? 1.8 : 3.2;
+      ctx.lineWidth = p.dashed ? 1.6 : 2.8;
       if (p.dashed) ctx.setLineDash([4, 3]);
       ctx.beginPath();
       ctx.moveTo(x, padT + plotH);
@@ -501,49 +485,45 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Tepe noktası
       ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.arc(x, y, p.dashed ? 3.5 : 4.2, 0, TWO_PI);
+      ctx.arc(x, y, p.dashed ? 3 : 3.8, 0, TWO_PI);
       ctx.fill();
 
-      // Etiket
       if (p.label !== false) {
         const lbl = p.label || `${p.f}${xUnit}\n${p.amp}`;
         const lines = String(lbl).split("\n");
         ctx.fillStyle = col;
-        ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+        ctx.font = "600 10px ui-monospace, monospace";
         ctx.textAlign = "center";
-        const baseY = Math.max(padT + 14, y - 8 - (lines.length - 1) * 13);
+        const baseY = Math.max(padT + 12, y - 7 - (lines.length - 1) * 12);
         lines.forEach((ln, idx) => {
-          ctx.fillText(ln, x, baseY + idx * 13);
+          ctx.fillText(ln, x, baseY + idx * 12);
         });
       }
     });
 
-    // Çerçeve
-    ctx.strokeStyle = "#2b4d6f";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1.2;
     ctx.strokeRect(padL, padT, plotW, plotH);
 
     mount.appendChild(canvas);
   }
 
-  /* ---------------------- SVG DEVRE ŞEMASI ÇİZİCİ ---------------------- */
+  /* ---------------------- SVG DEVRE ŞEMASI (BEYAZ BASKI) ---------------------- */
   function renderCircuit(mount, cfg) {
     const p = cfg.params || {};
     let svg = "";
 
     const baseStyle = `
       <style>
-        .w { stroke: #94a3b8; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-        .comp { stroke: #38bdf8; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-        .accent { stroke: #f59e0b; stroke-width: 2.4; fill: none; }
-        .box { fill: #0f2035; stroke: #38bdf8; stroke-width: 2; rx: 8; }
-        .lbl { fill: #e2e8f0; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600; }
-        .sub { fill: #7dd3fc; font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; }
-        .pin { fill: #0f2035; stroke: #22c55e; stroke-width: 2; }
-        .node { fill: #38bdf8; }
+        .w { stroke: #111827; stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .comp { stroke: #1d4ed8; stroke-width: 2.1; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .accent { stroke: #be123c; stroke-width: 2.1; fill: none; }
+        .box { fill: #f8fafc; stroke: #111827; stroke-width: 1.6; rx: 4; }
+        .lbl { fill: #111827; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 600; }
+        .sub { fill: #1e293b; font-family: -apple-system, sans-serif; font-size: 11.5px; font-weight: 600; }
+        .node { fill: #111827; }
       </style>
     `;
 
@@ -553,200 +533,188 @@
       const inLbl = p.inLabel || "LPF_Input";
       const outLbl = p.outLabel || "LPF_Output";
       const isPot = !!p.pot;
-      svg = `<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">${baseStyle}
-        <rect width="640" height="220" fill="#061018" rx="8"/>
-        <rect x="24" y="62" width="110" height="32" class="box"/>
-        <text x="79" y="83" text-anchor="middle" class="sub">${inLbl}</text>
-        <line x1="134" y1="78" x2="210" y2="78" class="w"/>
-        <polyline points="210,78 220,66 234,90 248,66 262,90 276,66 290,90 300,78" class="comp"/>
-        ${isPot ? `<line x1="224" y1="100" x2="288" y2="54" class="accent"/><polygon points="292,51 282,53 288,61" fill="#f59e0b"/>` : ""}
-        <text x="255" y="46" text-anchor="middle" class="lbl">${rVal}</text>
-        <line x1="300" y1="78" x2="495" y2="78" class="w"/>
-        <circle cx="395" cy="78" r="4" class="node"/>
-        <line x1="395" y1="78" x2="395" y2="122" class="w"/>
-        <line x1="373" y1="122" x2="417" y2="122" class="comp"/>
-        <line x1="373" y1="134" x2="417" y2="134" class="comp"/>
-        <text x="428" y="133" class="lbl">${cVal}</text>
-        <line x1="395" y1="134" x2="395" y2="174" class="w"/>
-        <line x1="377" y1="174" x2="413" y2="174" class="w"/>
-        <line x1="383" y1="182" x2="407" y2="182" class="w"/>
-        <line x1="390" y1="190" x2="400" y2="190" class="w"/>
-        <text x="395" y="207" text-anchor="middle" class="sub">GND</text>
-        <rect x="495" y="62" width="120" height="32" class="box"/>
-        <text x="555" y="83" text-anchor="middle" class="sub">${outLbl}</text>
+      svg = `<svg viewBox="0 0 640 215" xmlns="http://www.w3.org/2000/svg">${baseStyle}
+        <rect width="640" height="215" fill="#ffffff"/>
+        <rect x="24" y="60" width="110" height="32" class="box"/>
+        <text x="79" y="81" text-anchor="middle" class="sub">${inLbl}</text>
+        <line x1="134" y1="76" x2="210" y2="76" class="w"/>
+        <polyline points="210,76 220,64 234,88 248,64 262,88 276,64 290,88 300,76" class="comp"/>
+        ${isPot ? `<line x1="224" y1="98" x2="288" y2="52" class="accent"/><polygon points="292,49 282,51 288,59" fill="#be123c"/>` : ""}
+        <text x="255" y="44" text-anchor="middle" class="lbl">${rVal}</text>
+        <line x1="300" y1="76" x2="495" y2="76" class="w"/>
+        <circle cx="395" cy="76" r="3.5" class="node"/>
+        <line x1="395" y1="76" x2="395" y2="120" class="w"/>
+        <line x1="373" y1="120" x2="417" y2="120" class="comp"/>
+        <line x1="373" y1="132" x2="417" y2="132" class="comp"/>
+        <text x="428" y="131" class="lbl">${cVal}</text>
+        <line x1="395" y1="132" x2="395" y2="172" class="w"/>
+        <line x1="377" y1="172" x2="413" y2="172" class="w"/>
+        <line x1="383" y1="180" x2="407" y2="180" class="w"/>
+        <line x1="390" y1="188" x2="400" y2="188" class="w"/>
+        <text x="395" y="205" text-anchor="middle" class="sub">GND</text>
+        <rect x="495" y="60" width="120" height="32" class="box"/>
+        <text x="555" y="81" text-anchor="middle" class="sub">${outLbl}</text>
       </svg>`;
     } else if (cfg.schematic === "hpf_rc") {
       const cVal = p.C || "C2 = 15 nF";
       const rVal = p.R || "R2 = 2.2 kΩ";
-      svg = `<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">${baseStyle}
-        <rect width="640" height="220" fill="#061018" rx="8"/>
-        <rect x="24" y="62" width="110" height="32" class="box"/>
-        <text x="79" y="83" text-anchor="middle" class="sub">HPF_Input</text>
-        <line x1="134" y1="78" x2="242" y2="78" class="w"/>
-        <line x1="242" y1="56" x2="242" y2="100" class="comp"/>
-        <line x1="256" y1="56" x2="256" y2="100" class="comp"/>
-        <text x="249" y="44" text-anchor="middle" class="lbl">${cVal}</text>
-        <line x1="256" y1="78" x2="495" y2="78" class="w"/>
-        <circle cx="395" cy="78" r="4" class="node"/>
-        <line x1="395" y1="78" x2="395" y2="102" class="w"/>
-        <polyline points="395,102 383,110 407,120 383,130 407,140 383,150 407,160 395,168" class="comp"/>
-        <text x="422" y="140" class="lbl">${rVal}</text>
-        <line x1="395" y1="168" x2="395" y2="180" class="w"/>
-        <line x1="377" y1="180" x2="413" y2="180" class="w"/>
-        <line x1="383" y1="188" x2="407" y2="188" class="w"/>
-        <text x="395" y="207" text-anchor="middle" class="sub">GND</text>
-        <rect x="495" y="62" width="120" height="32" class="box"/>
-        <text x="555" y="83" text-anchor="middle" class="sub">HPF_Output</text>
+      svg = `<svg viewBox="0 0 640 215" xmlns="http://www.w3.org/2000/svg">${baseStyle}
+        <rect width="640" height="215" fill="#ffffff"/>
+        <rect x="24" y="60" width="110" height="32" class="box"/>
+        <text x="79" y="81" text-anchor="middle" class="sub">HPF_Input</text>
+        <line x1="134" y1="76" x2="242" y2="76" class="w"/>
+        <line x1="242" y1="54" x2="242" y2="98" class="comp"/>
+        <line x1="256" y1="54" x2="256" y2="98" class="comp"/>
+        <text x="249" y="42" text-anchor="middle" class="lbl">${cVal}</text>
+        <line x1="256" y1="76" x2="495" y2="76" class="w"/>
+        <circle cx="395" cy="76" r="3.5" class="node"/>
+        <line x1="395" y1="76" x2="395" y2="100" class="w"/>
+        <polyline points="395,100 383,108 407,118 383,128 407,138 383,148 407,158 395,166" class="comp"/>
+        <text x="422" y="138" class="lbl">${rVal}</text>
+        <line x1="395" y1="166" x2="395" y2="178" class="w"/>
+        <line x1="377" y1="178" x2="413" y2="178" class="w"/>
+        <line x1="383" y1="186" x2="407" y2="186" class="w"/>
+        <text x="395" y="205" text-anchor="middle" class="sub">GND</text>
+        <rect x="495" y="60" width="120" height="32" class="box"/>
+        <text x="555" y="81" text-anchor="middle" class="sub">HPF_Output</text>
       </svg>`;
     } else if (cfg.schematic === "bpf_rlc") {
       const rVal = p.R || "R3 = 2.2 kΩ";
       const lVal = p.L || "L1 = 1 mH";
       const cVal = p.C || "C3 = 220 nF";
-      svg = `<svg viewBox="0 0 640 235" xmlns="http://www.w3.org/2000/svg">${baseStyle}
-        <rect width="640" height="235" fill="#061018" rx="8"/>
-        <rect x="20" y="58" width="110" height="32" class="box"/>
-        <text x="75" y="79" text-anchor="middle" class="sub">BPF_Input</text>
-        <line x1="130" y1="74" x2="185" y2="74" class="w"/>
-        <polyline points="185,74 195,62 209,86 223,62 237,86 251,62 265,86 275,74" class="comp"/>
-        <text x="230" y="45" text-anchor="middle" class="lbl">${rVal}</text>
-        <line x1="275" y1="74" x2="500" y2="74" class="w"/>
-        <circle cx="340" cy="74" r="4" class="node"/>
-        <circle cx="430" cy="74" r="4" class="node"/>
-        <!-- Bobin L1 -->
-        <line x1="340" y1="74" x2="340" y2="104" class="w"/>
-        <path d="M340,104 C354,104 354,119 340,119 C354,119 354,134 340,134 C354,134 354,149 340,149 C354,149 354,164 340,164" class="accent"/>
-        <text x="328" y="138" text-anchor="end" class="lbl">${lVal}</text>
-        <line x1="340" y1="164" x2="340" y2="186" class="w"/>
-        <!-- Kondansatör C3 -->
-        <line x1="430" y1="74" x2="430" y2="126" class="w"/>
-        <line x1="408" y1="126" x2="452" y2="126" class="comp"/>
-        <line x1="408" y1="138" x2="452" y2="138" class="comp"/>
-        <text x="460" y="137" class="lbl">${cVal}</text>
-        <line x1="430" y1="138" x2="430" y2="186" class="w"/>
-        <!-- Ortak GND -->
-        <line x1="340" y1="186" x2="430" y2="186" class="w"/>
-        <line x1="385" y1="186" x2="385" y2="198" class="w"/>
-        <line x1="367" y1="198" x2="403" y2="198" class="w"/>
-        <line x1="374" y1="206" x2="396" y2="206" class="w"/>
-        <text x="385" y="224" text-anchor="middle" class="sub">GND</text>
-        <rect x="500" y="58" width="120" height="32" class="box"/>
-        <text x="560" y="79" text-anchor="middle" class="sub">BPF_Output</text>
+      svg = `<svg viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg">${baseStyle}
+        <rect width="640" height="230" fill="#ffffff"/>
+        <rect x="20" y="56" width="110" height="32" class="box"/>
+        <text x="75" y="77" text-anchor="middle" class="sub">BPF_Input</text>
+        <line x1="130" y1="72" x2="185" y2="72" class="w"/>
+        <polyline points="185,72 195,60 209,84 223,60 237,84 251,60 265,84 275,72" class="comp"/>
+        <text x="230" y="43" text-anchor="middle" class="lbl">${rVal}</text>
+        <line x1="275" y1="72" x2="500" y2="72" class="w"/>
+        <circle cx="340" cy="72" r="3.5" class="node"/>
+        <circle cx="430" cy="72" r="3.5" class="node"/>
+        <line x1="340" y1="72" x2="340" y2="102" class="w"/>
+        <path d="M340,102 C354,102 354,117 340,117 C354,117 354,132 340,132 C354,132 354,147 340,147 C354,147 354,162 340,162" class="accent"/>
+        <text x="328" y="136" text-anchor="end" class="lbl">${lVal}</text>
+        <line x1="340" y1="162" x2="340" y2="184" class="w"/>
+        <line x1="430" y1="72" x2="430" y2="124" class="w"/>
+        <line x1="408" y1="124" x2="452" y2="124" class="comp"/>
+        <line x1="408" y1="136" x2="452" y2="136" class="comp"/>
+        <text x="460" y="135" class="lbl">${cVal}</text>
+        <line x1="430" y1="136" x2="430" y2="184" class="w"/>
+        <line x1="340" y1="184" x2="430" y2="184" class="w"/>
+        <line x1="385" y1="184" x2="385" y2="196" class="w"/>
+        <line x1="367" y1="196" x2="403" y2="196" class="w"/>
+        <line x1="374" y1="204" x2="396" y2="204" class="w"/>
+        <text x="385" y="222" text-anchor="middle" class="sub">GND</text>
+        <rect x="500" y="56" width="120" height="32" class="box"/>
+        <text x="560" y="77" text-anchor="middle" class="sub">BPF_Output</text>
       </svg>`;
     } else if (cfg.schematic === "envelope") {
       const rPot = p.Rpot || "R1 = 10 kΩ (pot)";
       const r2 = p.R2 || "R2 = 100 Ω";
       const c1 = p.C || "C1 = 100 nF";
-      svg = `<svg viewBox="0 0 660 250" xmlns="http://www.w3.org/2000/svg">${baseStyle}
-        <rect width="660" height="250" fill="#061018" rx="8"/>
-        <rect x="18" y="54" width="106" height="32" class="box"/>
-        <text x="71" y="75" text-anchor="middle" class="sub">Env Input</text>
-        <line x1="124" y1="70" x2="190" y2="70" class="w"/>
-        <!-- Diyot 1N4148 -->
-        <polygon points="190,56 190,84 218,70" fill="#f59e0b" stroke="#f59e0b" stroke-width="2"/>
-        <line x1="218" y1="55" x2="218" y2="85" class="accent"/>
-        <text x="204" y="44" text-anchor="middle" class="lbl">D1 (1N4148)</text>
-        <line x1="218" y1="70" x2="520" y2="70" class="w"/>
-        <circle cx="330" cy="70" r="4" class="node"/>
-        <circle cx="450" cy="70" r="4" class="node"/>
-        <!-- Pot R1 + R2 -->
-        <line x1="330" y1="70" x2="330" y2="92" class="w"/>
-        <rect x="319" y="92" width="22" height="44" class="comp"/>
-        <line x1="305" y1="124" x2="352" y2="100" class="accent"/>
-        <text x="304" y="114" text-anchor="end" class="lbl">${rPot}</text>
-        <line x1="330" y1="136" x2="330" y2="152" class="w"/>
-        <rect x="321" y="152" width="18" height="36" class="comp"/>
-        <text x="304" y="175" text-anchor="end" class="lbl">${r2}</text>
-        <line x1="330" y1="188" x2="330" y2="205" class="w"/>
-        <!-- C1 -->
-        <line x1="450" y1="70" x2="450" y2="130" class="w"/>
-        <line x1="428" y1="130" x2="472" y2="130" class="comp"/>
-        <line x1="428" y1="142" x2="472" y2="142" class="comp"/>
-        <text x="480" y="141" class="lbl">${c1}</text>
-        <line x1="450" y1="142" x2="450" y2="205" class="w"/>
-        <!-- GND -->
-        <line x1="330" y1="205" x2="450" y2="205" class="w"/>
-        <line x1="390" y1="205" x2="390" y2="216" class="w"/>
-        <line x1="372" y1="216" x2="408" y2="216" class="w"/>
-        <line x1="380" y1="224" x2="400" y2="224" class="w"/>
-        <text x="390" y="241" text-anchor="middle" class="sub">GND</text>
-        <rect x="520" y="54" width="118" height="32" class="box"/>
-        <text x="579" y="75" text-anchor="middle" class="sub">Env Output</text>
+      svg = `<svg viewBox="0 0 660 245" xmlns="http://www.w3.org/2000/svg">${baseStyle}
+        <rect width="660" height="245" fill="#ffffff"/>
+        <rect x="18" y="52" width="106" height="32" class="box"/>
+        <text x="71" y="73" text-anchor="middle" class="sub">Env Input</text>
+        <line x1="124" y1="68" x2="190" y2="68" class="w"/>
+        <polygon points="190,54 190,82 218,68" fill="#be123c" stroke="#be123c" stroke-width="1.8"/>
+        <line x1="218" y1="53" x2="218" y2="83" class="accent"/>
+        <text x="204" y="42" text-anchor="middle" class="lbl">D1 (1N4148)</text>
+        <line x1="218" y1="68" x2="520" y2="68" class="w"/>
+        <circle cx="330" cy="68" r="3.5" class="node"/>
+        <circle cx="450" cy="68" r="3.5" class="node"/>
+        <line x1="330" y1="68" x2="330" y2="90" class="w"/>
+        <rect x="319" y="90" width="22" height="44" class="comp"/>
+        <line x1="305" y1="122" x2="352" y2="98" class="accent"/>
+        <text x="304" y="112" text-anchor="end" class="lbl">${rPot}</text>
+        <line x1="330" y1="134" x2="330" y2="150" class="w"/>
+        <rect x="321" y="150" width="18" height="36" class="comp"/>
+        <text x="304" y="173" text-anchor="end" class="lbl">${r2}</text>
+        <line x1="330" y1="186" x2="330" y2="203" class="w"/>
+        <line x1="450" y1="68" x2="450" y2="128" class="w"/>
+        <line x1="428" y1="128" x2="472" y2="128" class="comp"/>
+        <line x1="428" y1="140" x2="472" y2="140" class="comp"/>
+        <text x="480" y="139" class="lbl">${c1}</text>
+        <line x1="450" y1="140" x2="450" y2="203" class="w"/>
+        <line x1="330" y1="203" x2="450" y2="203" class="w"/>
+        <line x1="390" y1="203" x2="390" y2="214" class="w"/>
+        <line x1="372" y1="214" x2="408" y2="214" class="w"/>
+        <line x1="380" y1="222" x2="400" y2="222" class="w"/>
+        <text x="390" y="238" text-anchor="middle" class="sub">GND</text>
+        <rect x="520" y="52" width="118" height="32" class="box"/>
+        <text x="579" y="73" text-anchor="middle" class="sub">Env Output</text>
       </svg>`;
     } else if (cfg.schematic === "fm_lpf_2nd") {
       const rPot = p.Rpot || "RV1 = 10 kΩ (pot)";
       const rEq = p.Req || "R1∥R2 = 5 kΩ";
       const c1 = p.C1 || "C1 = 100 nF";
       const c2 = p.C2 || "C2 = 100 nF";
-      svg = `<svg viewBox="0 0 700 225" xmlns="http://www.w3.org/2000/svg">${baseStyle}
-        <rect width="700" height="225" fill="#061018" rx="8"/>
-        <rect x="14" y="60" width="96" height="32" class="box"/>
-        <text x="62" y="81" text-anchor="middle" class="sub">ZCD (PA1)</text>
-        <line x1="110" y1="76" x2="155" y2="76" class="w"/>
-        <!-- RV1 -->
-        <polyline points="155,76 164,65 176,87 188,65 200,87 212,65 224,87 232,76" class="comp"/>
-        <line x1="168" y1="96" x2="220" y2="54" class="accent"/>
-        <text x="193" y="44" text-anchor="middle" class="lbl">${rPot}</text>
-        <line x1="232" y1="76" x2="365" y2="76" class="w"/>
-        <circle cx="295" cy="76" r="4" class="node"/>
-        <!-- C1 -->
-        <line x1="295" y1="76" x2="295" y2="124" class="w"/>
-        <line x1="275" y1="124" x2="315" y2="124" class="comp"/>
-        <line x1="275" y1="135" x2="315" y2="135" class="comp"/>
-        <text x="295" y="155" text-anchor="middle" class="lbl">${c1}</text>
-        <line x1="295" y1="135" x2="295" y2="178" class="w"/>
-        <!-- R1||R2 -->
-        <polyline points="365,76 374,65 386,87 398,65 410,87 422,65 434,87 442,76" class="comp"/>
-        <text x="404" y="44" text-anchor="middle" class="lbl">${rEq}</text>
-        <line x1="442" y1="76" x2="575" y2="76" class="w"/>
-        <circle cx="508" cy="76" r="4" class="node"/>
-        <!-- C2 -->
-        <line x1="508" y1="76" x2="508" y2="124" class="w"/>
-        <line x1="488" y1="124" x2="528" y2="124" class="comp"/>
-        <line x1="488" y1="135" x2="528" y2="135" class="comp"/>
-        <text x="508" y="155" text-anchor="middle" class="lbl">${c2}</text>
-        <line x1="508" y1="135" x2="508" y2="178" class="w"/>
-        <!-- GND -->
-        <line x1="295" y1="178" x2="508" y2="178" class="w"/>
-        <line x1="402" y1="178" x2="402" y2="190" class="w"/>
-        <line x1="384" y1="190" x2="420" y2="190" class="w"/>
-        <line x1="391" y1="198" x2="413" y2="198" class="w"/>
-        <text x="402" y="214" text-anchor="middle" class="sub">GND</text>
-        <rect x="575" y="60" width="110" height="32" class="box"/>
-        <text x="630" y="81" text-anchor="middle" class="sub">LPF Output</text>
+      svg = `<svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg">${baseStyle}
+        <rect width="700" height="220" fill="#ffffff"/>
+        <rect x="14" y="58" width="96" height="32" class="box"/>
+        <text x="62" y="79" text-anchor="middle" class="sub">ZCD (PA1)</text>
+        <line x1="110" y1="74" x2="155" y2="74" class="w"/>
+        <polyline points="155,74 164,63 176,85 188,63 200,85 212,63 224,85 232,74" class="comp"/>
+        <line x1="168" y1="94" x2="220" y2="52" class="accent"/>
+        <text x="193" y="42" text-anchor="middle" class="lbl">${rPot}</text>
+        <line x1="232" y1="74" x2="365" y2="74" class="w"/>
+        <circle cx="295" cy="74" r="3.5" class="node"/>
+        <line x1="295" y1="74" x2="295" y2="122" class="w"/>
+        <line x1="275" y1="122" x2="315" y2="122" class="comp"/>
+        <line x1="275" y1="133" x2="315" y2="133" class="comp"/>
+        <text x="295" y="153" text-anchor="middle" class="lbl">${c1}</text>
+        <line x1="295" y1="133" x2="295" y2="176" class="w"/>
+        <polyline points="365,74 374,63 386,85 398,63 410,85 422,63 434,85 442,74" class="comp"/>
+        <text x="404" y="42" text-anchor="middle" class="lbl">${rEq}</text>
+        <line x1="442" y1="74" x2="575" y2="74" class="w"/>
+        <circle cx="508" cy="74" r="3.5" class="node"/>
+        <line x1="508" y1="74" x2="508" y2="122" class="w"/>
+        <line x1="488" y1="122" x2="528" y2="122" class="comp"/>
+        <line x1="488" y1="133" x2="528" y2="133" class="comp"/>
+        <text x="508" y="153" text-anchor="middle" class="lbl">${c2}</text>
+        <line x1="508" y1="133" x2="508" y2="176" class="w"/>
+        <line x1="295" y1="176" x2="508" y2="176" class="w"/>
+        <line x1="402" y1="176" x2="402" y2="188" class="w"/>
+        <line x1="384" y1="188" x2="420" y2="188" class="w"/>
+        <line x1="391" y1="196" x2="413" y2="196" class="w"/>
+        <text x="402" y="212" text-anchor="middle" class="sub">GND</text>
+        <rect x="575" y="58" width="110" height="32" class="box"/>
+        <text x="630" y="79" text-anchor="middle" class="sub">LPF Output</text>
       </svg>`;
     } else if (cfg.schematic === "zcd_block") {
-      svg = `<svg viewBox="0 0 700 185" xmlns="http://www.w3.org/2000/svg">${baseStyle}
-        <rect width="700" height="185" fill="#061018" rx="8"/>
-        <text x="45" y="88" text-anchor="middle" class="lbl">FM</text>
-        <text x="45" y="104" text-anchor="middle" class="sub">sinyali</text>
-        <line x1="80" y1="90" x2="128" y2="90" class="w"/>
-        <polygon points="128,85 138,90 128,95" fill="#94a3b8"/>
+      svg = `<svg viewBox="0 0 700 175" xmlns="http://www.w3.org/2000/svg">${baseStyle}
+        <rect width="700" height="175" fill="#ffffff"/>
+        <text x="45" y="83" text-anchor="middle" class="lbl">FM</text>
+        <text x="45" y="99" text-anchor="middle" class="sub">sinyali</text>
+        <line x1="80" y1="85" x2="128" y2="85" class="w"/>
+        <polygon points="128,80 138,85 128,90" fill="#111827"/>
 
-        <rect x="138" y="60" width="125" height="60" class="box"/>
-        <text x="200" y="86" text-anchor="middle" class="lbl">Karşılaştırıcı</text>
-        <text x="200" y="104" text-anchor="middle" class="sub">(Kare Dalga)</text>
+        <rect x="138" y="55" width="125" height="60" class="box"/>
+        <text x="200" y="81" text-anchor="middle" class="lbl">Karşılaştırıcı</text>
+        <text x="200" y="99" text-anchor="middle" class="sub">(Kare Dalga)</text>
 
-        <line x1="263" y1="90" x2="305" y2="90" class="w"/>
-        <polygon points="305,85 315,90 305,95" fill="#94a3b8"/>
+        <line x1="263" y1="85" x2="305" y2="85" class="w"/>
+        <polygon points="305,80 315,85 305,90" fill="#111827"/>
 
-        <rect x="315" y="60" width="125" height="60" class="box"/>
-        <text x="377" y="86" text-anchor="middle" class="lbl">ZCD</text>
-        <text x="377" y="104" text-anchor="middle" class="sub">(Sabit Darbe)</text>
+        <rect x="315" y="55" width="125" height="60" class="box"/>
+        <text x="377" y="81" text-anchor="middle" class="lbl">ZCD</text>
+        <text x="377" y="99" text-anchor="middle" class="sub">(Sabit Darbe)</text>
 
-        <line x1="440" y1="90" x2="482" y2="90" class="w"/>
-        <polygon points="482,85 492,90 482,95" fill="#94a3b8"/>
+        <line x1="440" y1="85" x2="482" y2="85" class="w"/>
+        <polygon points="482,80 492,85 482,90" fill="#111827"/>
 
-        <rect x="492" y="60" width="110" height="60" class="box"/>
-        <text x="547" y="86" text-anchor="middle" class="lbl">Harici LPF</text>
-        <text x="547" y="104" text-anchor="middle" class="sub">(RC Filtre)</text>
+        <rect x="492" y="55" width="110" height="60" class="box"/>
+        <text x="547" y="81" text-anchor="middle" class="lbl">Harici LPF</text>
+        <text x="547" y="99" text-anchor="middle" class="sub">(RC Filtre)</text>
 
-        <line x1="602" y1="90" x2="640" y2="90" class="w"/>
-        <polygon points="640,85 650,90 640,95" fill="#22c55e"/>
-        <text x="673" y="86" text-anchor="middle" class="lbl">m(t)</text>
-        <text x="673" y="103" text-anchor="middle" class="sub">Çıkış</text>
+        <line x1="602" y1="85" x2="640" y2="85" class="w"/>
+        <polygon points="640,80 650,85 640,90" fill="#111827"/>
+        <text x="673" y="81" text-anchor="middle" class="lbl">m(t)</text>
+        <text x="673" y="98" text-anchor="middle" class="sub">Çıkış</text>
 
-        <rect x="130" y="48" width="318" height="106" fill="none" stroke="#f59e0b" stroke-dasharray="6,4" stroke-width="1.5" rx="10"/>
-        <text x="289" y="144" text-anchor="middle" class="sub" style="fill:#fde68a">MCU İçinde (PA15 → PA1)</text>
+        <rect x="130" y="43" width="318" height="106" fill="none" stroke="#be123c" stroke-dasharray="6,4" stroke-width="1.4" rx="6"/>
+        <text x="289" y="139" text-anchor="middle" class="sub" style="fill:#be123c">MCU İçinde (PA15 → PA1)</text>
       </svg>`;
     }
 

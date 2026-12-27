@@ -3,260 +3,41 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Analog Haberleşme Laboratuvarı — Final Sınavı Platformu</title>
+  <title>Analog Haberleşme Laboratuvarı — Final Sınavı</title>
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <div class="brand-badge" aria-hidden="true">
-          <svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M2 14 C5 4, 8 4, 11 14 C14 24, 17 24, 20 14 C22 8, 24 8, 26 14" stroke-linecap="round" />
-          </svg>
-        </div>
-        <div>
-          <h1>Analog Haberleşme Lab — Final Sınavı</h1>
-          <p class="subtitle">Lab 01–06 • 75 Karışık Soru • Osiloskop, DSA Spektrum &amp; Devre Analizi</p>
-        </div>
-      </div>
-
-      <div class="topbar-controls">
-        <div class="mode-switch" role="group" aria-label="Çalışma modu">
-          <button id="btnModeStudy" class="mode-btn active" type="button">Öğretici Mod</button>
-          <button id="btnModeExam" class="mode-btn" type="button">Sınav Modu</button>
-        </div>
-
-        <div id="timerBox" class="timer-box hidden" title="Kalan sınav süresi">
-          <span class="timer-dot"></span>
-          <span id="timerText">90:00</span>
-        </div>
-
-        <button id="btnFormula" class="icon-btn" type="button" title="Temel Laboratuvar Formülleri">
-          Formüller
-        </button>
-        <button id="btnShuffle" class="icon-btn" type="button" title="Soruları yeniden karıştır">
-          Karıştır
-        </button>
-        <button id="btnReset" class="icon-btn danger-ghost" type="button" title="Oturumu sıfırla">
-          Sıfırla
-        </button>
-      </div>
-    </div>
-
-    <div class="progress-bar-wrap" aria-label="Sınav ilerlemesi">
-      <div id="progressBar" class="progress-bar" style="width: 0%"></div>
-    </div>
-  </header>
-
-  <main class="layout">
-    <!-- Sol / Ana Soru Alanı -->
-    <section class="exam-stage" aria-live="polite">
-      <!-- Filtre & Durum Şeridi -->
-      <div class="toolbar">
-        <div class="filter-group" id="filterGroup">
-          <button class="chip active" data-filter="all" type="button">Tümü (<span id="countAll">75</span>)</button>
-          <button class="chip" data-filter="scope" type="button">Osiloskop</button>
-          <button class="chip" data-filter="spectrum" type="button">Spektrum (DSA)</button>
-          <button class="chip" data-filter="calc" type="button">Devre &amp; Hesap</button>
-          <button class="chip" data-filter="practice" type="button">Lab Pratiği</button>
-          <button class="chip" data-filter="flagged" type="button">İşaretliler (<span id="countFlagged">0</span>)</button>
-          <button class="chip" data-filter="wrong" type="button">Yanlışlar (<span id="countWrong">0</span>)</button>
-        </div>
-
-        <div class="stats-inline">
-          <span class="stat-pill">Cevaplanan: <strong id="statAnswered">0/75</strong></span>
-          <span class="stat-pill ok" id="statCorrectWrap">Doğru: <strong id="statCorrect">0</strong></span>
-        </div>
-      </div>
-
-      <!-- Soru Kartı -->
-      <article id="questionCard" class="question-card">
-        <div class="q-header">
-          <div class="q-meta">
-            <span id="qIndexBadge" class="badge primary">Soru 1 / 75</span>
-            <span id="qTypeBadge" class="badge type">Osiloskop</span>
-            <span id="qDiffBadge" class="badge diff">Orta</span>
-            <span id="qLabBadge" class="badge lab">Lab 03</span>
-          </div>
-          <div class="q-actions-top">
-            <button id="btnFlag" class="flag-btn" type="button" title="Soruyu incelemek için işaretle">
-              İşaretle
-            </button>
-          </div>
-        </div>
-
-        <div id="qText" class="q-text">Yükleniyor...</div>
-
-        <!-- Görsel Alanı (Osiloskop / Spektrum / Devre Şeması) -->
-        <div id="qVisualWrap" class="visual-wrap hidden">
-          <div id="qVisualCaption" class="visual-caption"></div>
-          <div id="qVisualMount" class="visual-mount"></div>
-        </div>
-
-        <!-- Şıklar -->
-        <div id="optionsList" class="options-list" role="radiogroup" aria-label="Soru şıkları"></div>
-
-        <!-- İpucu & Çözüm Alanı (Öğretici Mod veya Sınav Bitimi) -->
-        <div class="study-helpers">
-          <button id="btnHint" class="helper-btn" type="button">İpucu Göster</button>
-          <div id="hintBox" class="hint-box hidden"></div>
-        </div>
-
-        <div id="explanationBox" class="explanation-box hidden">
-          <div class="exp-header">
-            <span id="expStatus" class="exp-status">Doğru</span>
-            <span class="exp-title">Hoca Çözümü ve Laboratuvar Yorumu</span>
-          </div>
-          <div id="expBody" class="exp-body"></div>
-        </div>
-
-        <!-- Alt Navigasyon -->
-        <div class="q-footer">
-          <button id="btnPrev" class="nav-btn" type="button">← Önceki</button>
-          <div class="q-footer-center">
-            <button id="btnFinishExam" class="finish-btn hidden" type="button">Sınavı Bitir &amp; Değerlendir</button>
-          </div>
-          <button id="btnNext" class="nav-btn primary" type="button">Sonraki →</button>
-        </div>
-      </article>
-
-      <!-- Sınav Sonuç Karnesi -->
-      <section id="resultPanel" class="result-panel hidden">
-        <div class="result-hero">
-          <div>
-            <span class="badge primary">Final Sınavı Sonuç Karnesi</span>
-            <h2 id="resultHeadline">Sınav Tamamlandı</h2>
-            <p id="resultSub" class="result-sub"></p>
-          </div>
-          <div class="score-ring">
-            <div id="resultScore" class="score-value">0</div>
-            <div class="score-label">/ 100 Puan</div>
-          </div>
-        </div>
-
-        <div class="result-kpi-grid">
-          <div class="kpi-card ok">
-            <span class="kpi-label">Doğru</span>
-            <strong id="kpiCorrect">0</strong>
-          </div>
-          <div class="kpi-card err">
-            <span class="kpi-label">Yanlış</span>
-            <strong id="kpiWrong">0</strong>
-          </div>
-          <div class="kpi-card neutral">
-            <span class="kpi-label">Boş</span>
-            <strong id="kpiBlank">0</strong>
-          </div>
-          <div class="kpi-card info">
-            <span class="kpi-label">Kullanılan Süre</span>
-            <strong id="kpiTime">—</strong>
-          </div>
-        </div>
-
-        <div class="analysis-grid">
-          <div class="analysis-card">
-            <h3>Deney Bazlı Başarı (Lab 01–06)</h3>
-            <div id="labBreakdown" class="breakdown-list"></div>
-          </div>
-          <div class="analysis-card">
-            <h3>Soru Tipi Bazlı Başarı</h3>
-            <div id="typeBreakdown" class="breakdown-list"></div>
-          </div>
-        </div>
-
-        <div class="result-actions">
-          <button id="btnReviewWrong" class="nav-btn primary" type="button">Yanlış Soruları İncele</button>
-          <button id="btnReviewAll" class="nav-btn" type="button">Tüm Sorulara Dön (Çözümlü)</button>
-          <button id="btnNewExam" class="nav-btn" type="button">Yeni Karışık Sınav Başlat</button>
-        </div>
-      </section>
-    </section>
-
-    <!-- Sağ Soru Haritası Paneli -->
-    <aside class="sidebar">
-      <div class="sidebar-card">
-        <div class="sidebar-head">
-          <h2>Soru Haritası</h2>
-          <span id="sidebarCount" class="sidebar-meta">75 soru</span>
-        </div>
-        <div class="legend">
-          <span><i class="dot current"></i>Aktif</span>
-          <span><i class="dot answered"></i>Cevaplı</span>
-          <span><i class="dot ok"></i>Doğru</span>
-          <span><i class="dot err"></i>Yanlış</span>
-          <span><i class="dot flag"></i>İşaretli</span>
-        </div>
-        <div id="questionGrid" class="question-grid"></div>
-        <div class="sidebar-footer">
-          <button id="btnSidebarFinish" class="finish-btn full hidden" type="button">Sınavı Bitir</button>
-          <p class="kbd-hint">Kısayollar: <code>←</code>/<code>→</code> gezinme, <code>1</code>–<code>5</code> şık seçimi, <code>F</code> işaretle.</p>
-        </div>
-      </div>
-    </aside>
-  </main>
-
-  <!-- Formül Referans Çekmecesi (Modal) -->
-  <div id="formulaModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="formulaTitle">
-    <div class="modal-backdrop" id="formulaBackdrop"></div>
-    <div class="modal-card">
-      <div class="modal-head">
-        <h2 id="formulaTitle">Analog Haberleşme Lab — Temel Formül &amp; Pratik Özet</h2>
-        <button id="btnCloseFormula" class="icon-btn" type="button">Kapat ✕</button>
-      </div>
-      <div class="modal-body formula-grid">
-        <div class="f-block">
-          <h3>Lab 01 — Pasif Filtreler</h3>
-          <ul>
-            <li>1. Derece RC LPF / HPF kesim: <code>f_c = 1 / (2π R C)</code></li>
-            <li>LPF genlik cevabı: <code>|H(f)| = 1 / √(1 + (f/f_c)²)</code></li>
-            <li>HPF genlik cevabı: <code>|H(f)| = (f/f_c) / √(1 + (f/f_c)²)</code></li>
-            <li>Paralel LC Tank BPF rezonans: <code>f_0 = 1 / (2π √(L C))</code></li>
-            <li>Kare dalga harmonikleri: yalnızca tek harmonikler <code>f, 3f, 5f, ...</code> (genlikler <code>1/n</code> ile azalır)</li>
-          </ul>
-        </div>
-        <div class="f-block">
-          <h3>Lab 02 &amp; 04 — DSB-SC &amp; DSA</h3>
-          <ul>
-            <li><code>s_DSB(t) = m(t) cos(2π f_c t)</code> → Yan bantlar: <code>f_c ± f_m</code>, <code>BW = 2 f_m</code></li>
-            <li>Koherent demodülasyon faz hatası: <code>y(t) ∝ cos(φ) · m(t)</code></li>
-            <li>LPF öncesi bileşenler: <code>f_m</code> ve <code>2f_c ± f_m</code></li>
-            <li>RMS Güç (mW): <code>P = (V_rms² / R_L) × 1000</code>, sinüste <code>V_rms = V_p / √2 = V_pp / (2√2)</code></li>
-            <li>DSB-SC modülasyon verimi: <code>η = 100%</code></li>
-          </ul>
-        </div>
-        <div class="f-block">
-          <h3>Lab 03 — AM &amp; Zarf Dedektörü</h3>
-          <ul>
-            <li>Modülasyon indeksi (osiloskop): <code>m_a = (A_max − A_min) / (A_max + A_min)</code></li>
-            <li>Aşırı modülasyon: <code>m_a &gt; 1</code> (zarf dedektörü bozulur, koherent kurtarır)</li>
-            <li>Zarf dedektörü zaman sabiti: <code>τ = (R_pot + R_2) C_1</code>, koşul: <code>1/f_c ≪ τ ≪ 1/f_m</code></li>
-            <li>Tek tonlu AM verimi: <code>η = m_a² / (2 + m_a²)</code> (en fazla %33.3, <code>m_a=1</code>)</li>
-            <li>Yan bant gücü / Taşıyıcı gücü: <code>P_LSB = P_USB = (m_a²/4) P_c</code></li>
-          </ul>
-        </div>
-        <div class="f-block">
-          <h3>Lab 05 — SSB Modülasyon</h3>
-          <ul>
-            <li>Fazlama yöntemi: <code>s_SSB(t) = m(t)cos(ω_c t) ∓ m̂(t)sin(ω_c t)</code> (−: USB, +: LSB)</li>
-            <li>Tek tonlu SSB: tek bir sabit zarflı sinüs (<code>f_c + f_m</code> veya <code>f_c − f_m</code>)</li>
-            <li>Bant genişliği: <code>BW = f_m</code>, Verim: <code>η = 100%</code></li>
-            <li>Koherent çıkış: <code>s_USB(t)cos(ω_c t) → ½ m(t)</code> + <code>2f_c + f_m</code></li>
-          </ul>
-        </div>
-        <div class="f-block">
-          <h3>Lab 06 — FM &amp; ZCD Demodülasyonu</h3>
-          <ul>
-            <li>Anlık frekans: <code>f_i(t) = f_c + Δf cos(2π f_m t)</code>, <code>β = Δf / f_m</code></li>
-            <li>Carson kuralı: <code>BW ≈ 2(β + 1) f_m = 2(Δf + f_m)</code></li>
-            <li>Bessel spektrumu: <code>f_c ± n f_m</code>, toplam güç <code>β</code>'dan bağımsız SABİT (<code>∑J_n²(β)=1</code>)</li>
-            <li>ZCD görev döngüsü: <code>D(t) = T_mark · f_i(t)</code>, LPF ortalaması: <code>V_avg = V_high · D</code></li>
-            <li>2. Derece RC LPF: <code>f_c = 1 / (2π √(R_pot · R_eq · C_1 · C_2))</code></li>
-          </ul>
-        </div>
+  <div class="status-bar no-print">
+    <div class="status-bar-inner">
+      <span id="answeredCounter" class="counter">İşaretlenen: 0 / 75</span>
+      <div class="bar-actions">
+        <button id="btnFinishTop" class="btn primary" type="button">Sınavı Bitir</button>
+        <button id="btnResetTop" class="btn" type="button">Yeniden Başlat</button>
       </div>
     </div>
   </div>
+
+  <main class="paper">
+    <header class="exam-header">
+      <div class="uni">Kocaeli Üniversitesi • Elektronik ve Haberleşme Mühendisliği</div>
+      <h1>Analog Haberleşme Laboratuvarı — Final Sınavı</h1>
+      <div class="meta">75 Çoktan Seçmeli Soru • Lab 01–06 Karışık Sıra</div>
+    </header>
+
+    <section id="resultBanner" class="result-banner hidden" aria-live="polite">
+      <div class="result-score-line">
+        <span class="result-label">Sınav Sonucu:</span>
+        <strong id="resultScoreText">0 / 100</strong>
+      </div>
+      <div id="resultDetailText" class="result-detail"></div>
+    </section>
+
+    <section id="examQuestions" class="questions-list"></section>
+
+    <div id="finishWrap" class="finish-wrap no-print">
+      <button id="btnFinishBottom" class="btn primary large" type="button">Sınavı Bitir ve Değerlendir</button>
+    </div>
+  </main>
 
   <script src="js/visuals.js"></script>
   <script src="js/questions_a.js"></script>
