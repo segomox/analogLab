@@ -13,6 +13,7 @@ ASSETS = [
     ("/js/visuals.js", "js/visuals.js", "application/javascript; charset=utf-8"),
     ("/js/questions_a.js", "js/questions_a.js", "application/javascript; charset=utf-8"),
     ("/js/questions_b.js", "js/questions_b.js", "application/javascript; charset=utf-8"),
+    ("/js/notes.js", "js/notes.js", "application/javascript; charset=utf-8"),
     ("/js/app.js", "js/app.js", "application/javascript; charset=utf-8"),
 ]
 

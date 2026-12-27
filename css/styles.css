@@ -339,6 +339,63 @@ html, body {
   text-align: center;
 }
 
+/* Konu Anlatımı */
+.note-section {
+  padding: 20px 0 22px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.note-section:last-child {
+  border-bottom: none;
+}
+
+.note-section h2 {
+  margin: 0 0 10px;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.note-list {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.note-list li {
+  margin-bottom: 8px;
+  color: #1f2937;
+}
+
+.note-list code,
+.compare-table code {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+  background: #f3f4f6;
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: #111827;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.compare-table th,
+.compare-table td {
+  border: 1px solid #d1d5db;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.compare-table th {
+  background: #f9fafb;
+  font-weight: 700;
+  color: #111827;
+}
+
 @media print {
   .no-print {
     display: none !important;

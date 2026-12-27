@@ -165,7 +165,7 @@ int main(int argc, char **argv) {
     snprintf(url, sizeof(url), "http://127.0.0.1:%d", bound_port);
 
     printf("============================================================\n");
-    printf(" Analog Haberlesme Laboratuvari - Final Sinavi (75 Soru)\n");
+    printf(" Analog Haberlesme Laboratuvari - Final Sinavi (80 Soru)\n");
     printf(" Adres : %s\n", url);
     printf(" Kapatmak icin: Ctrl + C\n");
     printf("============================================================\n");

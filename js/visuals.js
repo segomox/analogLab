@@ -20,6 +20,15 @@
     return map[col] || col || "#1d4ed8";
   }
 
+  // FM sapma fazı: sinüs mesajda β·sin(ω_m t + φ_m); kare mesajda ±Δf'nin (Δf = β·f_m) integrali
+  function fmDeviationPhase(wave, beta, fm, t, phm) {
+    if (wave.msg === "square") {
+      const cyc = fm * t - Math.floor(fm * t);
+      return TWO_PI * beta * (cyc < 0.5 ? cyc : 1 - cyc);
+    }
+    return beta * Math.sin(TWO_PI * fm * t + phm);
+  }
+
   function evalWaveSamples(wave, tTotal, nSamples) {
     const dt = tTotal / (nSamples - 1);
     const y = new Float64Array(nSamples);
@@ -43,6 +52,26 @@
       for (let i = 0; i < nSamples; i++) {
         const cyc = (f * i * dt) % 1;
         y[i] = dc + (cyc < duty ? A : -A);
+      }
+      return y;
+    }
+
+    // 1. dereceden RC LPF'nin kare dalga girişe fiziksel kararlı-hal cevabı (Fourier tek harmonikler toplamı)
+    if (type === "lpf_square") {
+      const A = wave.amp || 1;
+      const f = wave.freq || 4000;
+      const fc = wave.fc || 4823;
+      for (let i = 0; i < nSamples; i++) {
+        const t = i * dt;
+        let sum = 0;
+        for (let k = 1; k <= 21; k += 2) {
+          const fk = k * f;
+          const r = fk / fc;
+          const mag = (4 * A) / (Math.PI * k * Math.sqrt(1 + r * r));
+          const ph = -Math.atan(r);
+          sum += mag * Math.sin(TWO_PI * fk * t + ph);
+        }
+        y[i] = dc + sum;
       }
       return y;
     }
@@ -76,10 +105,11 @@
       const A = wave.A || 1.5;
       const fm = wave.fm || 1000;
       const fc = wave.fc || 20000;
+      const phm = wave.phaseM || 0;
       const phc = wave.phaseC || 0;
       for (let i = 0; i < nSamples; i++) {
         const t = i * dt;
-        y[i] = dc + A * Math.cos(TWO_PI * fm * t) * Math.cos(TWO_PI * fc * t + phc);
+        y[i] = dc + A * Math.cos(TWO_PI * fm * t + phm) * Math.cos(TWO_PI * fc * t + phc);
       }
       return y;
     }
@@ -89,9 +119,10 @@
       const fm = wave.fm || 1000;
       const fc = wave.fc || 20000;
       const phi = wave.phi || 0;
+      const phm = wave.phaseM || 0;
       for (let i = 0; i < nSamples; i++) {
         const t = i * dt;
-        y[i] = dc + A * Math.cos(TWO_PI * fm * t) * Math.cos(TWO_PI * fc * t) * Math.cos(TWO_PI * fc * t + phi);
+        y[i] = dc + A * Math.cos(TWO_PI * fm * t + phm) * Math.cos(TWO_PI * fc * t) * Math.cos(TWO_PI * fc * t + phi);
       }
       return y;
     }
@@ -101,8 +132,9 @@
       const fm = wave.fm || 2000;
       const fc = wave.fc || 20000;
       const fOut = wave.sideband === "lsb" ? (fc - fm) : (fc + fm);
+      const ph = wave.phase || 0;
       for (let i = 0; i < nSamples; i++) {
-        y[i] = dc + A * Math.cos(TWO_PI * fOut * i * dt);
+        y[i] = dc + A * Math.cos(TWO_PI * fOut * i * dt + ph);
       }
       return y;
     }
@@ -112,9 +144,12 @@
       const fm = wave.fm || 2000;
       const fc = wave.fc || 25000;
       const beta = wave.beta !== undefined ? wave.beta : 5;
+      const phm = wave.phaseM || 0;
+      const phc = wave.phaseC || 0;
+      // f_i(t) = fc + (beta * fm) * cos(2π fm t + phm) => integral: 2π fc t + beta * sin(2π fm t + phm)
       for (let i = 0; i < nSamples; i++) {
         const t = i * dt;
-        y[i] = dc + Ac * Math.cos(TWO_PI * fc * t + beta * Math.sin(TWO_PI * fm * t));
+        y[i] = dc + Ac * Math.cos(TWO_PI * fc * t + fmDeviationPhase(wave, beta, fm, t, phm) + phc);
       }
       return y;
     }
@@ -124,9 +159,11 @@
       const fm = wave.fm || 2000;
       const fc = wave.fc || 20000;
       const beta = wave.beta !== undefined ? wave.beta : 4;
+      const phm = wave.phaseM || 0;
+      const phc = wave.phaseC || 0;
       for (let i = 0; i < nSamples; i++) {
         const t = i * dt;
-        const s = Math.cos(TWO_PI * fc * t + beta * Math.sin(TWO_PI * fm * t));
+        const s = Math.cos(TWO_PI * fc * t + fmDeviationPhase(wave, beta, fm, t, phm) + phc);
         y[i] = dc + (s >= 0 ? Vhigh : 0);
       }
       return y;
@@ -137,17 +174,32 @@
       const fm = wave.fm || 2000;
       const fc = wave.fc || 20000;
       const beta = wave.beta !== undefined ? wave.beta : 4;
+      const phm = wave.phaseM || 0;
+      const phc = wave.phaseC || 0;
       const pw = (wave.pulseWidthUs || 13) * 1e-6;
-      let prev = Math.cos(0);
-      let pulseEnd = -1;
+
+      const evalCarrier = (t) => Math.cos(TWO_PI * fc * t + fmDeviationPhase(wave, beta, fm, t, phm) + phc);
+
+      // t < 0 bölgesinden ısıtma (warm-up) ve doğrusal sıfır geçiş interpolasyonu (t=0 aktif darbesini korur)
+      const warmStart = -Math.max(2 / Math.max(fc - beta * fm, 1000), 200e-6);
+      const fineDt = Math.min(dt / 4, 0.2e-6);
+      let tCursor = warmStart;
+      let prev = evalCarrier(tCursor);
+      let lastZc = -1e9;
+
       for (let i = 0; i < nSamples; i++) {
-        const t = i * dt;
-        const cur = Math.cos(TWO_PI * fc * t + beta * Math.sin(TWO_PI * fm * t));
-        if (prev < 0 && cur >= 0) {
-          pulseEnd = t + pw;
+        const tTarget = i * dt;
+        while (tCursor < tTarget) {
+          const nextT = Math.min(tCursor + fineDt, tTarget);
+          const cur = evalCarrier(nextT);
+          if (prev < 0 && cur >= 0) {
+            const frac = -prev / (cur - prev);
+            lastZc = tCursor + frac * (nextT - tCursor);
+          }
+          prev = cur;
+          tCursor = nextT;
         }
-        y[i] = dc + (t <= pulseEnd ? Vhigh : 0);
-        prev = cur;
+        y[i] = dc + (tTarget >= lastZc && tTarget < lastZc + pw ? Vhigh : 0);
       }
       return y;
     }
@@ -158,13 +210,14 @@
       const tau = wave.tau || 33e-6;
       const T = 1 / f;
       const halfT = T / 2;
+      const peak = (2 * A) / (1 + Math.exp(-halfT / tau));
       for (let i = 0; i < nSamples; i++) {
         const t = i * dt;
         const pos = t % T;
         if (pos < halfT) {
-          y[i] = dc + 2 * A * Math.exp(-pos / tau);
+          y[i] = dc + peak * Math.exp(-pos / tau);
         } else {
-          y[i] = dc - 2 * A * Math.exp(-(pos - halfT) / tau);
+          y[i] = dc - peak * Math.exp(-(pos - halfT) / tau);
         }
       }
       return y;
@@ -177,7 +230,7 @@
       const fc = wave.fc || 25000;
       const tau = wave.tau || 120e-6;
       const vDrop = wave.vDrop || 0;
-      const sub = 6;
+      const sub = 8;
       const subDt = dt / sub;
       const decay = Math.exp(-subDt / tau);
       let vCap = Math.max(0, Ac * (1 + ma) - vDrop);
@@ -202,7 +255,7 @@
   /* ---------------------- OSİLOSKOP ÇİZİCİ (BEYAZ BASKI) ---------------------- */
   function renderScope(mount, cfg) {
     const W = 760;
-    const H = 370;
+    const H = 376;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const canvas = document.createElement("canvas");
     canvas.width = W * dpr;
@@ -215,11 +268,13 @@
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, W, H);
 
-    const padL = 50, padR = 18, padT = 34, padB = 30;
+    const padL = 54, padR = 24, padT = 34, padB = 32;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
     const xDivs = cfg.xDivs || 10;
     const yDivs = cfg.yDivs || 8;
+    const pxPerDivX = plotW / xDivs;
+    const pxPerDivY = plotH / yDivs;
 
     // Üst bilgi şeridi
     ctx.fillStyle = "#f8fafc";
@@ -244,7 +299,7 @@
     const timeText = `Timebase: ${cfg.timePerDivLabel || ""}`;
     ctx.fillText(timeText, W - ctx.measureText(timeText).width - 12, 17);
 
-    // Izgara (10x8)
+    // Ana Izgara (10x8)
     for (let i = 0; i <= xDivs; i++) {
       const x = padL + (i / xDivs) * plotW;
       ctx.strokeStyle = i === xDivs / 2 ? "#64748b" : "#e2e8f0";
@@ -264,7 +319,7 @@
       ctx.stroke();
     }
 
-    // Merkez eksen alt çizgileri
+    // Merkez eksen ve çerçeve kenarlarında 0.2 div hassas okuma çentikleri
     const midY = padT + plotH / 2;
     const midX = padL + plotW / 2;
     ctx.strokeStyle = "#64748b";
@@ -274,6 +329,11 @@
       ctx.beginPath();
       ctx.moveTo(x, midY - 3);
       ctx.lineTo(x, midY + 3);
+      // Üst ve alt kenar çentikleri (kaydırılmış kanallarda da 0.2 div okumayı sağlar)
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + 3);
+      ctx.moveTo(x, padT + plotH - 3);
+      ctx.lineTo(x, padT + plotH);
       ctx.stroke();
     }
     for (let k = 0; k <= yDivs * 5; k++) {
@@ -281,6 +341,10 @@
       ctx.beginPath();
       ctx.moveTo(midX - 3, y);
       ctx.lineTo(midX + 3, y);
+      ctx.moveTo(padL, y);
+      ctx.lineTo(padL + 3, y);
+      ctx.moveTo(padL + plotW - 3, y);
+      ctx.lineTo(padL + plotW, y);
       ctx.stroke();
     }
 
@@ -292,33 +356,62 @@
       const divVal = yDivs / 2 - j;
       const y = padT + (j / yDivs) * plotH;
       const label = (divVal > 0 ? "+" : "") + divVal + "d";
-      ctx.fillText(label, padL - 7, y + 4);
+      ctx.fillText(label, padL - 9, y + 3.5);
     }
 
     ctx.textAlign = "center";
     for (let i = 0; i <= xDivs; i++) {
       const x = padL + (i / xDivs) * plotW;
-      ctx.fillText(i + " div", x, padT + plotH + 16);
+      ctx.fillText(i + " div", x, padT + plotH + 17);
     }
     ctx.textAlign = "left";
 
-    // Dalga çizimleri
+    // Kaydırılmış kanallar (posDiv !== 0) için 0V GND referans çizgisi ve sol ok işaretçisi
+    traces.forEach((tr) => {
+      const posDiv = tr.posDiv || 0;
+      if (Math.abs(posDiv) > 0.01) {
+        const y0 = midY - posDiv * pxPerDivY;
+        if (y0 >= padT && y0 <= padT + plotH) {
+          const col = paperColor(tr.color);
+          ctx.save();
+          ctx.strokeStyle = col;
+          ctx.globalAlpha = 0.28;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([2, 4]);
+          ctx.beginPath();
+          ctx.moveTo(padL, y0);
+          ctx.lineTo(padL + plotW, y0);
+          ctx.stroke();
+          ctx.restore();
+
+          // Sol kenarda 0V ok üçgeni
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(padL, y0);
+          ctx.lineTo(padL - 6, y0 - 4);
+          ctx.lineTo(padL - 6, y0 + 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    });
+
+    // Dalga çizimleri (klipsli bölge)
     ctx.save();
     ctx.beginPath();
     ctx.rect(padL, padT, plotW, plotH);
     ctx.clip();
 
     const tTotal = (cfg.timePerDivSec || 100e-6) * xDivs;
-    const nSamples = 1800;
+    const nSamples = 2000;
 
     traces.forEach((tr) => {
       const samples = evalWaveSamples(tr.wave, tTotal, nSamples);
       const vPerDiv = tr.vPerDiv || 1;
       const posDiv = tr.posDiv || 0;
-      const pxPerDivY = plotH / yDivs;
 
       ctx.strokeStyle = paperColor(tr.color);
-      ctx.lineWidth = tr.lineWidth || 1.7;
+      ctx.lineWidth = tr.lineWidth || 1.75;
       if (tr.dashed) ctx.setLineDash([6, 4]);
       else ctx.setLineDash([]);
 
@@ -334,46 +427,109 @@
       ctx.setLineDash([]);
     });
 
+    // İmleç (cursor) çizgileri
     if (cfg.cursors && cfg.cursors.length) {
-      const pxPerDivY = plotH / yDivs;
-      const pxPerDivX = plotW / xDivs;
       cfg.cursors.forEach((c) => {
         const col = paperColor(c.color || "#b45309");
         ctx.strokeStyle = col;
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.25;
         ctx.setLineDash([5, 4]);
-        ctx.beginPath();
         if (c.axis === "y") {
           const y = midY - c.div * pxPerDivY;
+          ctx.beginPath();
           ctx.moveTo(padL, y);
           ctx.lineTo(padL + plotW, y);
           ctx.stroke();
-          ctx.setLineDash([]);
-          if (c.label) {
-            ctx.fillStyle = col;
-            ctx.font = "600 10.5px ui-monospace, monospace";
-            ctx.fillText(c.label, padL + 6, y - 4);
-          }
         } else if (c.axis === "x") {
           const x = padL + c.div * pxPerDivX;
+          ctx.beginPath();
           ctx.moveTo(x, padT);
           ctx.lineTo(x, padT + plotH);
           ctx.stroke();
+        } else if (c.axis === "span") {
+          const x1 = padL + c.div1 * pxPerDivX;
+          const x2 = padL + c.div2 * pxPerDivX;
+          const ySpan = midY - (c.yDiv !== undefined ? c.yDiv : -3.3) * pxPerDivY;
+          const yTop = c.topDiv !== undefined ? (midY - c.topDiv * pxPerDivY) : (ySpan - 26);
+          ctx.beginPath();
+          ctx.moveTo(x1, yTop);
+          ctx.lineTo(x1, ySpan + 5);
+          ctx.moveTo(x2, yTop);
+          ctx.lineTo(x2, ySpan + 5);
+          ctx.stroke();
           ctx.setLineDash([]);
-          if (c.label) {
-            ctx.fillStyle = col;
-            ctx.font = "600 10.5px ui-monospace, monospace";
-            ctx.fillText(c.label, x + 5, padT + 14);
-          }
+
+          // Yatay çift yönlü ölçüm oku
+          ctx.lineWidth = 1.35;
+          ctx.beginPath();
+          ctx.moveTo(x1, ySpan);
+          ctx.lineTo(x2, ySpan);
+          ctx.stroke();
+
+          const ah = Math.min(4.5, Math.abs(x2 - x1) / 3.5);
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.moveTo(x1, ySpan);
+          ctx.lineTo(x1 + ah, ySpan - 3);
+          ctx.lineTo(x1 + ah, ySpan + 3);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(x2, ySpan);
+          ctx.lineTo(x2 - ah, ySpan - 3);
+          ctx.lineTo(x2 - ah, ySpan + 3);
+          ctx.closePath();
+          ctx.fill();
         }
+        ctx.setLineDash([]);
       });
     }
 
     ctx.restore();
 
+    // Dış çerçeve
     ctx.strokeStyle = "#334155";
     ctx.lineWidth = 1.2;
     ctx.strokeRect(padL, padT, plotW, plotH);
+
+    // İmleç etiketleri (clip dışında, çakışmasız ve beyaz arka plan kutucuklu)
+    if (cfg.cursors && cfg.cursors.length) {
+      ctx.font = "600 10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+      let xCursorCount = 0;
+      cfg.cursors.forEach((c) => {
+        if (!c.label) return;
+        const col = paperColor(c.color || "#b45309");
+        const tw = ctx.measureText(c.label).width;
+
+        const drawPill = (tx, ty) => {
+          const cx = Math.max(padL + 4, Math.min(padL + plotW - tw - 8, tx));
+          const cy = Math.max(padT + 13, Math.min(padT + plotH - 5, ty));
+          ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+          ctx.fillRect(cx - 2, cy - 10.5, tw + 4, 13.5);
+          ctx.fillStyle = col;
+          ctx.fillText(c.label, cx, cy);
+        };
+
+        if (c.axis === "y") {
+          const y = midY - c.div * pxPerDivY;
+          const ty = y - 5 < padT + 13 ? y + 13 : y - 5;
+          drawPill(padL + 7, ty);
+        } else if (c.axis === "x") {
+          const x = padL + c.div * pxPerDivX;
+          const rowOffset = (xCursorCount % 3) * 15;
+          xCursorCount++;
+          const tx = x + 6 + tw > padL + plotW - 4 ? x - tw - 6 : x + 6;
+          drawPill(tx, padT + 15 + rowOffset);
+        } else if (c.axis === "span") {
+          const x1 = padL + c.div1 * pxPerDivX;
+          const x2 = padL + c.div2 * pxPerDivX;
+          const ySpan = midY - (c.yDiv !== undefined ? c.yDiv : -3.3) * pxPerDivY;
+          const ty = ySpan + 14 > padT + plotH - 4 ? ySpan - 6 : ySpan + 13;
+          drawPill((x1 + x2) / 2 - tw / 2, ty);
+        }
+      });
+    }
 
     mount.appendChild(canvas);
   }
@@ -381,7 +537,7 @@
   /* ---------------------- DSA SPEKTRUM ANALİZÖRÜ (BEYAZ BASKI) ---------------------- */
   function renderSpectrum(mount, cfg) {
     const W = 760;
-    const H = 330;
+    const H = 334;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const canvas = document.createElement("canvas");
     canvas.width = W * dpr;
@@ -410,7 +566,7 @@
       ctx.fillText(cfg.headerRight, W - ctx.measureText(cfg.headerRight).width - 12, 17);
     }
 
-    const padL = 58, padR = 24, padT = 38, padB = 42;
+    const padL = 60, padR = 24, padT = 38, padB = 42;
     const plotW = W - padL - padR;
     const plotH = H - padT - padB;
 
@@ -421,6 +577,19 @@
     const xUnit = cfg.xUnit || "kHz";
 
     const ySteps = cfg.ySteps || 5;
+    const yDecimals = yMax < 10 ? 2 : 1;
+
+    // Ara (yarım adım) yatay ızgara
+    ctx.strokeStyle = "#f1f5f9";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < ySteps; i++) {
+      const yMid = padT + plotH - ((i + 0.5) / ySteps) * plotH;
+      ctx.beginPath();
+      ctx.moveTo(padL, yMid);
+      ctx.lineTo(padL + plotW, yMid);
+      ctx.stroke();
+    }
+
     ctx.font = "10.5px ui-monospace, SFMono-Regular, Menlo, monospace";
     for (let i = 0; i <= ySteps; i++) {
       const val = (yMax * i) / ySteps;
@@ -434,10 +603,21 @@
 
       ctx.fillStyle = "#475569";
       ctx.textAlign = "right";
-      ctx.fillText(val.toFixed(val < 10 && val % 1 !== 0 ? 2 : 1), padL - 7, y + 4);
+      ctx.fillText(val.toFixed(yDecimals), padL - 7, y + 3.5);
     }
 
     const xStep = cfg.xStep || ((fMax - fMin) / 10);
+
+    // Ara (yarım adım) dikey frekans ızgarası
+    ctx.strokeStyle = "#f1f5f9";
+    for (let f = fMin + xStep / 2; f < fMax - 1e-6; f += xStep) {
+      const x = padL + ((f - fMin) / (fMax - fMin)) * plotW;
+      ctx.beginPath();
+      ctx.moveTo(x, padT);
+      ctx.lineTo(x, padT + plotH);
+      ctx.stroke();
+    }
+
     ctx.textAlign = "center";
     for (let f = fMin; f <= fMax + 1e-6; f += xStep) {
       const x = padL + ((f - fMin) / (fMax - fMin)) * plotW;
@@ -471,6 +651,7 @@
 
     const peaks = cfg.peaks || [];
     peaks.forEach((p) => {
+      if (p.f < fMin || p.f > fMax) return;
       const x = padL + ((p.f - fMin) / (fMax - fMin)) * plotW;
       const h = Math.min(1, p.amp / yMax) * plotH;
       const y = padT + plotH - h;
@@ -491,14 +672,18 @@
       ctx.fill();
 
       if (p.label !== false) {
-        const lbl = p.label || `${p.f}${xUnit}\n${p.amp}`;
+        const lbl = p.label || `${p.f} ${xUnit}\n${p.amp.toFixed(2)} ${yUnit}`;
         const lines = String(lbl).split("\n");
-        ctx.fillStyle = col;
         ctx.font = "600 10px ui-monospace, monospace";
         ctx.textAlign = "center";
         const baseY = Math.max(padT + 12, y - 7 - (lines.length - 1) * 12);
         lines.forEach((ln, idx) => {
-          ctx.fillText(ln, x, baseY + idx * 12);
+          const ly = baseY + idx * 12;
+          const lw = ctx.measureText(ln).width;
+          ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.fillRect(x - lw / 2 - 2, ly - 9.5, lw + 4, 11.5);
+          ctx.fillStyle = col;
+          ctx.fillText(ln, x, ly);
         });
       }
     });
@@ -521,7 +706,7 @@
         .comp { stroke: #1d4ed8; stroke-width: 2.1; fill: none; stroke-linecap: round; stroke-linejoin: round; }
         .accent { stroke: #be123c; stroke-width: 2.1; fill: none; }
         .box { fill: #f8fafc; stroke: #111827; stroke-width: 1.6; rx: 4; }
-        .lbl { fill: #111827; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 600; }
+        .lbl { fill: #111827; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 600; }
         .sub { fill: #1e293b; font-family: -apple-system, sans-serif; font-size: 11.5px; font-weight: 600; }
         .node { fill: #111827; }
       </style>
@@ -546,7 +731,7 @@
         <line x1="395" y1="76" x2="395" y2="120" class="w"/>
         <line x1="373" y1="120" x2="417" y2="120" class="comp"/>
         <line x1="373" y1="132" x2="417" y2="132" class="comp"/>
-        <text x="428" y="131" class="lbl">${cVal}</text>
+        <text x="426" y="131" class="lbl">${cVal}</text>
         <line x1="395" y1="132" x2="395" y2="172" class="w"/>
         <line x1="377" y1="172" x2="413" y2="172" class="w"/>
         <line x1="383" y1="180" x2="407" y2="180" class="w"/>
@@ -650,37 +835,37 @@
       const rEq = p.Req || "R1∥R2 = 5 kΩ";
       const c1 = p.C1 || "C1 = 100 nF";
       const c2 = p.C2 || "C2 = 100 nF";
-      svg = `<svg viewBox="0 0 700 220" xmlns="http://www.w3.org/2000/svg">${baseStyle}
-        <rect width="700" height="220" fill="#ffffff"/>
+      svg = `<svg viewBox="0 0 720 220" xmlns="http://www.w3.org/2000/svg">${baseStyle}
+        <rect width="720" height="220" fill="#ffffff"/>
         <rect x="14" y="58" width="96" height="32" class="box"/>
         <text x="62" y="79" text-anchor="middle" class="sub">ZCD (PA1)</text>
-        <line x1="110" y1="74" x2="155" y2="74" class="w"/>
-        <polyline points="155,74 164,63 176,85 188,63 200,85 212,63 224,85 232,74" class="comp"/>
-        <line x1="168" y1="94" x2="220" y2="52" class="accent"/>
-        <text x="193" y="42" text-anchor="middle" class="lbl">${rPot}</text>
-        <line x1="232" y1="74" x2="365" y2="74" class="w"/>
-        <circle cx="295" cy="74" r="3.5" class="node"/>
-        <line x1="295" y1="74" x2="295" y2="122" class="w"/>
-        <line x1="275" y1="122" x2="315" y2="122" class="comp"/>
-        <line x1="275" y1="133" x2="315" y2="133" class="comp"/>
-        <text x="295" y="153" text-anchor="middle" class="lbl">${c1}</text>
-        <line x1="295" y1="133" x2="295" y2="176" class="w"/>
-        <polyline points="365,74 374,63 386,85 398,63 410,85 422,63 434,85 442,74" class="comp"/>
-        <text x="404" y="42" text-anchor="middle" class="lbl">${rEq}</text>
-        <line x1="442" y1="74" x2="575" y2="74" class="w"/>
-        <circle cx="508" cy="74" r="3.5" class="node"/>
-        <line x1="508" y1="74" x2="508" y2="122" class="w"/>
-        <line x1="488" y1="122" x2="528" y2="122" class="comp"/>
-        <line x1="488" y1="133" x2="528" y2="133" class="comp"/>
-        <text x="508" y="153" text-anchor="middle" class="lbl">${c2}</text>
-        <line x1="508" y1="133" x2="508" y2="176" class="w"/>
-        <line x1="295" y1="176" x2="508" y2="176" class="w"/>
-        <line x1="402" y1="176" x2="402" y2="188" class="w"/>
-        <line x1="384" y1="188" x2="420" y2="188" class="w"/>
-        <line x1="391" y1="196" x2="413" y2="196" class="w"/>
-        <text x="402" y="212" text-anchor="middle" class="sub">GND</text>
-        <rect x="575" y="58" width="110" height="32" class="box"/>
-        <text x="630" y="79" text-anchor="middle" class="sub">LPF Output</text>
+        <line x1="110" y1="74" x2="150" y2="74" class="w"/>
+        <polyline points="150,74 159,63 171,85 183,63 195,85 207,63 219,85 227,74" class="comp"/>
+        <line x1="163" y1="94" x2="215" y2="52" class="accent"/>
+        <text x="188" y="42" text-anchor="middle" class="lbl">${rPot}</text>
+        <line x1="227" y1="74" x2="360" y2="74" class="w"/>
+        <circle cx="275" cy="74" r="3.5" class="node"/>
+        <line x1="275" y1="74" x2="275" y2="122" class="w"/>
+        <line x1="255" y1="122" x2="295" y2="122" class="comp"/>
+        <line x1="255" y1="133" x2="295" y2="133" class="comp"/>
+        <text x="302" y="132" class="lbl">${c1}</text>
+        <line x1="275" y1="133" x2="275" y2="176" class="w"/>
+        <polyline points="360,74 369,63 381,85 393,63 405,85 417,63 429,85 437,74" class="comp"/>
+        <text x="399" y="42" text-anchor="middle" class="lbl">${rEq}</text>
+        <line x1="437" y1="74" x2="592" y2="74" class="w"/>
+        <circle cx="486" cy="74" r="3.5" class="node"/>
+        <line x1="486" y1="74" x2="486" y2="122" class="w"/>
+        <line x1="466" y1="122" x2="506" y2="122" class="comp"/>
+        <line x1="466" y1="133" x2="506" y2="133" class="comp"/>
+        <text x="513" y="132" class="lbl">${c2}</text>
+        <line x1="486" y1="133" x2="486" y2="176" class="w"/>
+        <line x1="275" y1="176" x2="486" y2="176" class="w"/>
+        <line x1="380" y1="176" x2="380" y2="188" class="w"/>
+        <line x1="362" y1="188" x2="398" y2="188" class="w"/>
+        <line x1="369" y1="196" x2="391" y2="196" class="w"/>
+        <text x="380" y="212" text-anchor="middle" class="sub">GND</text>
+        <rect x="592" y="58" width="112" height="32" class="box"/>
+        <text x="648" y="79" text-anchor="middle" class="sub">LPF Output</text>
       </svg>`;
     } else if (cfg.schematic === "zcd_block") {
       svg = `<svg viewBox="0 0 700 175" xmlns="http://www.w3.org/2000/svg">${baseStyle}

@@ -5,24 +5,28 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "analog_comm_lab_paper_v4";
+  const STORAGE_KEY = "analog_comm_lab_paper_v7";
   const LETTERS = ["A", "B", "C", "D", "E"];
 
   const ALL_QUESTIONS = [
     ...(window.QUESTIONS_A || []),
     ...(window.QUESTIONS_B || [])
   ];
+  // Her sınavda deney başına soru sayısı: ağırlık SSB (Lab 05) ve FM (Lab 06) konularında (48/80 = %60)
+  const LAB_QUOTAS = { "Lab 01": 8, "Lab 02": 8, "Lab 03": 8, "Lab 04": 8, "Lab 05": 22, "Lab 06": 26 };
+  const EXAM_SIZE = Object.values(LAB_QUOTAS).reduce((sum, n) => sum + n, 0);
   const QUESTION_BY_ID = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
 
-  // Çoktan seçmeli ifadeye ("aşağıdakilerden hangisidir" vb.) sahip 10 sorunun açık uçlu uyarlaması
+  // Çoktan seçmeli ifadeye ("aşağıdakilerden hangisidir" vb.) sahip soruların açık uçlu uyarlaması
   const OPEN_ENDED_OVERRIDES = {
     "L1-04": "Aşağıdaki osiloskop ekranında Lab 01'deki pasif Yüksek Geçiren Filtre (HPF: <code>C2 = 15 nF</code>, <code>R2 = 2.2 kΩ</code>, <code>f_c ≈ 4.82 kHz</code>) girişine <code>2000 Hz</code> kare dalga uygulandığında elde edilen çıkış (CH1) görülmektedir. Çıkışın neden sinüs, üçgen veya kare gibi belirgin bir dalga şekli olmadığını açıklayınız.",
-    "L1-06": "Merkez frekansı <code>f_0 ≈ 10.73 kHz</code> olan Lab 01'deki pasif BPF girişine fonksiyon üretecinden <code>3300 Hz</code> frekanslı bir <strong>kare dalga</strong> uygulanıyor. Osiloskopta BPF çıkışında (CH1) gözlemlenecek baskın işaretin türünü ve frekansını hesaplayarak açıklayınız.",
+    "L1-06": "Merkez frekansı <code>f_0 ≈ 10.73 kHz</code> olan şekildeki Lab 01 pasif BPF girişine fonksiyon üretecinden <code>3300 Hz</code> frekanslı bir <strong>kare dalga</strong> uygulanıyor. Osiloskopta BPF çıkışında (CH1) gözlemlenecek baskın işaretin türünü ve frekansını hesaplayarak açıklayınız.",
     "L1-12": "Fonksiyon üretecinden <code>1 kHz</code> ile <code>9 kHz</code> arasında <code>2 Vpp</code> sinüs uygulanarak test edilen bir devrede çıkış genliği frekans arttıkça <code>0.41 Vpp → 1.28 Vpp → 1.44 Vpp → 1.56 Vpp → 1.76 Vpp</code> şeklinde sürekli artıyor. Bu devrenin hangi tür pasif filtre olduğunu gerekçesiyle yazınız.",
     "L2-09": "<code>5 kHz</code> frekanslı bir <strong>kare dalga</strong> mesaj işareti <code>100 kHz</code> sinüs taşıyıcı ile DSB-SC modüle ediliyor. Oluşan DSB-SC işaretinin frekans bileşenlerini (harmonik konumlarını) belirleyiniz.",
+    "L3-03": "Aşağıdaki osiloskop çıktısındaki AM işaretinin modülasyon indeksi (<code>m_a</code>) değerinin 1'e göre durumunu (modülasyon rejimini) ve zarfta gözlenen fiziksel olayı açıklayınız.",
     "L3-14": "<code>f_m = 1 kHz</code>, <code>f_c = 25 kHz</code> ve <code>m_a = 0.5</code> olan bir AM işaretini demodüle edecek zarf dedektöründe <code>C1 = 100 nF</code> kullanılıyor. <code>1/f_c ≪ τ ≪ 1/f_m</code> tasarım kuralına uygun bir toplam direnç (<code>R_top = R1 + R2</code>) ve zaman sabiti (<code>τ</code>) değeri hesaplayarak öneriniz.",
     "L4-05": "Lab 04 Step 11 sorusu: Bir <strong>AM</strong> işareti, DSB için kullanılan <strong>koherent demodülatör (çarpım + LPF)</strong> ile demodüle edilebilir mi? Frekans uzayı açısından matematiksel ifadelerle açıklayınız.",
-    "L4-11": "Aşağıdaki DSA spektrumu (<code>Span: 100 kHz</code>) aynı mesaj ve aynı taşıyıcıyla üretilmiş iki farklı modülasyonu (Kırmızı ve Mavi) göstermektedir. Bu grafiğe göre iki modülasyon türünü, mesaj frekansını ve bant genişliklerini belirleyiniz.",
+    "L4-11": "Aşağıdaki NI ELVIS II DSA spektrumu aynı mesaj ve aynı taşıyıcıyla üretilmiş iki farklı modüleli işareti (<strong>A işareti</strong> ve <strong>B işareti</strong>) karşılaştırmaktadır: <code>21 kHz</code> ve <code>29 kHz</code> yan bant tepeleri her iki işarette de ortak iken, <code>25 kHz</code> tepesi yalnızca <strong>A işaretinde</strong> bulunmaktadır. Buna göre A ve B modülasyon türlerini, mesaj frekansını ve her iki işaretin bant genişliğini belirleyiniz.",
     "L5-11": "Aynı mesaj işareti (bant genişliği <code>W</code>) için AM, DSB-SC ve SSB sistemlerini bant genişliği ve güç verimi açısından karşılaştırınız.",
     "L6-01": "Aşağıdaki osiloskop çıktısında (Lab 06 Step 4) CH0 mesaj işaretini, CH1 ise FM modüleli işareti göstermektedir. FM işaretinde taşıyıcı frekansının neden ve nasıl değiştiğini açıklayınız.",
     "L6-05": "FM haberleşme sistemlerinin iletim kanalındaki elektriksel gürültüye karşı AM, DSB-SC ve SSB'ye kıyasla neden daha dayanıklı olduğunu açıklayınız."
@@ -50,10 +54,12 @@
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
     }
+    // Havuzdan deney kotası kadar soru seç
+    for (const [lab, arr] of buckets.entries()) arr.length = Math.min(arr.length, LAB_QUOTAS[lab] || 0);
 
     const result = [];
     let lastLab = null;
-    while (result.length < ALL_QUESTIONS.length) {
+    while (result.length < EXAM_SIZE) {
       const candidates = [];
       for (const [lab, arr] of buckets.entries()) {
         if (arr.length > 0 && lab !== lastLab) candidates.push({ lab, len: arr.length });
@@ -63,10 +69,13 @@
           if (arr.length > 0) candidates.push({ lab, len: arr.length });
         }
       }
-      candidates.sort((x, y) => y.len - x.len);
-      const topLen = candidates[0].len;
-      const topPool = candidates.filter((c) => c.len >= topLen - 1);
-      const chosen = topPool[Math.floor(rand() * topPool.length)];
+      // Kalanların yarısını dolduran deney hemen alınır (yoksa sonda art arda gelir); aksi halde kalan sayıyla ağırlıklı seçim
+      const remaining = EXAM_SIZE - result.length;
+      let chosen = candidates.find((c) => c.len * 2 >= remaining);
+      if (!chosen) {
+        let pick = rand() * candidates.reduce((sum, c) => sum + c.len, 0);
+        chosen = candidates.find((c) => (pick -= c.len) < 0) || candidates[candidates.length - 1];
+      }
       result.push(buckets.get(chosen.lab).pop());
       lastLab = chosen.lab;
     }
@@ -89,14 +98,18 @@
     };
   }
 
+  function isValidOrder(order) {
+    return order.length === EXAM_SIZE && order.every((id) => QUESTION_BY_ID.has(id));
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createState();
       const p = JSON.parse(raw);
       const def = createState();
-      if (!p.mcq || !Array.isArray(p.mcq.order) || p.mcq.order.length !== ALL_QUESTIONS.length) p.mcq = def.mcq;
-      if (!p.open || !Array.isArray(p.open.order) || p.open.order.length !== ALL_QUESTIONS.length) p.open = def.open;
+      if (!p.mcq || !Array.isArray(p.mcq.order) || !isValidOrder(p.mcq.order)) p.mcq = def.mcq;
+      if (!p.open || !Array.isArray(p.open.order) || !isValidOrder(p.open.order)) p.open = def.open;
       return { ...def, ...p };
     } catch {
       return createState();
@@ -115,6 +128,8 @@
 
   const tabMcq = document.getElementById("tabMcq");
   const tabOpen = document.getElementById("tabOpen");
+  const tabNotes = document.getElementById("tabNotes");
+  const elBarRight = document.getElementById("examBarRight");
   const elCounter = document.getElementById("answeredCounter");
   const elList = document.getElementById("examQuestions");
   const elResultBanner = document.getElementById("resultBanner");
@@ -129,20 +144,26 @@
   function updateCounter() {
     if (state.activeTab === "mcq") {
       const count = Object.keys(state.mcq.answers).length;
-      elCounter.textContent = `İşaretlenen: ${count} / ${ALL_QUESTIONS.length}`;
+      elCounter.textContent = `İşaretlenen: ${count} / ${EXAM_SIZE}`;
     } else {
       const count = Object.values(state.open.answers).filter((v) => v && v.trim().length > 0).length;
-      elCounter.textContent = `Yanıtlanan: ${count} / ${ALL_QUESTIONS.length}`;
+      elCounter.textContent = `Yanıtlanan: ${count} / ${EXAM_SIZE}`;
     }
   }
 
   function updateTabUI() {
     const isMcq = state.activeTab === "mcq";
+    const isOpen = state.activeTab === "open";
+    const isNotes = state.activeTab === "notes";
+
     tabMcq.classList.toggle("active", isMcq);
     tabMcq.setAttribute("aria-selected", String(isMcq));
-    tabOpen.classList.toggle("active", !isMcq);
-    tabOpen.setAttribute("aria-selected", String(!isMcq));
+    tabOpen.classList.toggle("active", isOpen);
+    tabOpen.setAttribute("aria-selected", String(isOpen));
+    tabNotes.classList.toggle("active", isNotes);
+    tabNotes.setAttribute("aria-selected", String(isNotes));
 
+    elBarRight.classList.toggle("hidden", isNotes);
     btnFinishTop.textContent = isMcq ? "Sınavı Bitir" : "Cevap Anahtarını Göster";
     btnFinishBottom.textContent = isMcq ? "Sınavı Bitir ve Değerlendir" : "Sınavı Bitir ve Cevap Anahtarını Göster";
   }
@@ -251,7 +272,7 @@
     });
 
     if (m.finished) {
-      const score = Math.round((correct / ALL_QUESTIONS.length) * 100);
+      const score = Math.round((correct / EXAM_SIZE) * 100);
       elResultLabel.textContent = "Sınav Sonucu:";
       elResultScore.textContent = `${score} / 100`;
       elResultDetail.textContent = `Doğru: ${correct} • Yanlış: ${wrong} • Boş: ${blank}`;
@@ -327,7 +348,7 @@
 
     if (o.finished) {
       elResultLabel.textContent = "Klasik Sınav Cevap Anahtarı Açıldı:";
-      elResultScore.textContent = `${filled} / ${ALL_QUESTIONS.length} Yanıtlandı`;
+      elResultScore.textContent = `${filled} / ${EXAM_SIZE} Yanıtlandı`;
       elResultDetail.textContent = "Her sorunun altındaki beklenen cevap ve çözüm adımlarıyla kendi yanıtlarınızı karşılaştırabilirsiniz.";
       elResultBanner.classList.remove("hidden");
       btnFinishTop.classList.add("hidden");
@@ -339,10 +360,77 @@
     }
   }
 
+  function renderNotes() {
+    elList.innerHTML = "";
+    elResultBanner.classList.add("hidden");
+    elFinishWrap.classList.add("hidden");
+
+    (window.STUDY_NOTES || []).forEach((sec) => {
+      const box = document.createElement("section");
+      box.className = "note-section";
+
+      const h2 = document.createElement("h2");
+      h2.textContent = sec.title;
+      box.appendChild(h2);
+
+      const ul = document.createElement("ul");
+      ul.className = "note-list";
+      sec.points.forEach((pt) => {
+        const li = document.createElement("li");
+        li.innerHTML = pt;
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+
+      const visList = sec.visuals || (sec.visual ? [sec.visual] : []);
+      visList.forEach((vis) => {
+        const visBox = document.createElement("div");
+        visBox.className = "q-visual";
+        if (vis.caption) {
+          const cap = document.createElement("div");
+          cap.className = "q-visual-caption";
+          cap.textContent = vis.caption;
+          visBox.appendChild(cap);
+        }
+        const mount = document.createElement("div");
+        window.LabVisuals.renderVisual(mount, vis);
+        visBox.appendChild(mount);
+        box.appendChild(visBox);
+      });
+
+      elList.appendChild(box);
+    });
+
+    // Karşılaştırma özeti
+    const cmp = document.createElement("section");
+    cmp.className = "note-section";
+    cmp.innerHTML = `
+      <h2>Modülasyon Yöntemleri Hızlı Karşılaştırma</h2>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Yöntem</th>
+            <th>Bant Genişliği</th>
+            <th>Taşıyıcı</th>
+            <th>Güç Verimi</th>
+            <th>Demodülatör</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>AM</strong></td><td><code>2 f_m</code></td><td>İletilir</td><td><code>m_a²/(2+m_a²)</code> (≤ %33.3)</td><td>Zarf Dedektörü (veya Koherent)</td></tr>
+          <tr><td><strong>DSB-SC</strong></td><td><code>2 f_m</code></td><td>Bastırılır</td><td><code>%100</code></td><td>Koherent (Çarpım + LPF)</td></tr>
+          <tr><td><strong>SSB</strong></td><td><code>f_m</code></td><td>Bastırılır</td><td><code>%100</code></td><td>Koherent (Çarpım + LPF)</td></tr>
+          <tr><td><strong>FM</strong></td><td><code>≈ 2(β+1) f_m</code></td><td><code>J_0(β)</code>'ya bağlı</td><td>Toplam güç sabit</td><td>Karşılaştırıcı + ZCD + Harici RC LPF</td></tr>
+        </tbody>
+      </table>`;
+    elList.appendChild(cmp);
+  }
+
   function render() {
     updateTabUI();
     if (state.activeTab === "mcq") renderMcq();
-    else renderOpenEnded();
+    else if (state.activeTab === "open") renderOpenEnded();
+    else renderNotes();
   }
 
   function switchTab(tab) {
@@ -356,7 +444,7 @@
   function finishCurrent() {
     if (state.activeTab === "mcq") {
       if (state.mcq.finished) return;
-      const remaining = ALL_QUESTIONS.length - Object.keys(state.mcq.answers).length;
+      const remaining = EXAM_SIZE - Object.keys(state.mcq.answers).length;
       if (remaining > 0 && !confirm(`${remaining} soru boş bırakılmış. Sınavı bitirip değerlendirmek istiyor musunuz?`)) {
         return;
       }
@@ -388,6 +476,7 @@
 
   tabMcq.addEventListener("click", () => switchTab("mcq"));
   tabOpen.addEventListener("click", () => switchTab("open"));
+  tabNotes.addEventListener("click", () => switchTab("notes"));
   btnFinishTop.addEventListener("click", finishCurrent);
   btnFinishBottom.addEventListener("click", finishCurrent);
   btnResetTop.addEventListener("click", resetCurrent);

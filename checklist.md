@@ -39,3 +39,12 @@ Bu dosya, Kocaeli Üniversitesi Analog Haberleşme Laboratuvarı (Lab 01–06) f
 - [x] 31 görselin (16 osiloskop, 9 DSA spektrum, 6 SVG devre şeması) sıfır çalışma zamanı hatasıyla çizim testi
 - [x] `checklist.md` dosyasının son durumla güncellenmesi
 - [x] `readme.md` kullanım ve çalışma rehberinin yazılması
+
+## 6. Föy Uyumu Denetimi ve SSB/FM Ağırlığı (28.12.2026)
+> Yukarıdaki 75 soruluk sayılar ilk sürüme aittir; güncel dağılım `readme.md` içindedir.
+- [x] Föy uyumu ve osiloskop/DSA hesaplanabilirlik denetimi (imleçler sayısal sıfır geçiş hesabıyla hizalandı: `L6-14`, `L6-15`)
+- [x] Yalnızca föylerden 10 yeni SSB ve 11 yeni FM sorusu eklenmesi (havuz: 101 soru)
+- [x] Sınav ağırlığı: Lab 01–04 8'er, SSB 22, FM 26 (toplam 80)
+- [x] PM ve VSB'nin föylerde geçmediğinin kontrolü (soru eklenmedi)
+- [x] 20.000 karıştırmada kota ve "ardışık aynı lab = 0" doğrulaması
+- [x] Çalıştırılabilir dosyanın yeniden derlenmesi ve 200 OK kontrolü

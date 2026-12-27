@@ -4,17 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Analog Haberleşme Laboratuvarı</title>
-  <link rel="stylesheet" href="css/styles.css?v=4" />
+  <link rel="stylesheet" href="css/styles.css?v=7" />
 </head>
 <body>
   <div class="status-bar no-print">
     <div class="status-bar-inner">
-      <div class="tab-group" role="tablist" aria-label="Sınav türü">
+      <div class="tab-group" role="tablist" aria-label="Bölümler">
         <button id="tabMcq" class="tab-btn active" type="button" role="tab" aria-selected="true">Çoktan Seçmeli</button>
         <button id="tabOpen" class="tab-btn" type="button" role="tab" aria-selected="false">Klasik (Açık Uçlu)</button>
+        <button id="tabNotes" class="tab-btn" type="button" role="tab" aria-selected="false">Konu Anlatımı</button>
       </div>
-      <div class="bar-right">
-        <span id="answeredCounter" class="counter">İşaretlenen: 0 / 75</span>
+      <div id="examBarRight" class="bar-right">
+        <span id="answeredCounter" class="counter">İşaretlenen: 0 / 80</span>
         <button id="btnFinishTop" class="btn primary" type="button">Sınavı Bitir</button>
         <button id="btnResetTop" class="btn" type="button">Yeniden Başlat</button>
       </div>
@@ -42,9 +43,10 @@
     </div>
   </main>
 
-  <script src="js/visuals.js?v=4"></script>
-  <script src="js/questions_a.js?v=4"></script>
-  <script src="js/questions_b.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <script src="js/visuals.js?v=7"></script>
+  <script src="js/questions_a.js?v=7"></script>
+  <script src="js/questions_b.js?v=7"></script>
+  <script src="js/notes.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 /* ============================================================================
- * Analog Haberleşme Laboratuvarı — Soru Bankası Bölüm A (39 Soru)
- * Kapsam: Lab 01 (12 soru), Lab 02 (13 soru), Lab 03 (14 soru)
+ * Analog Haberleşme Laboratuvarı — Soru Bankası Bölüm A (41 Soru)
+ * Kapsam: Lab 01 (13 soru), Lab 02 (13 soru), Lab 03 (15 soru)
  * Not: Sorular app.js tarafından tüm 6 deneyle dengeli biçimde karıştırılır.
  * ============================================================================ */
 
 window.QUESTIONS_A = [
-  /* ======================= LAB 01: PASİF FİLTRELER (12) ======================= */
+  /* ======================= LAB 01: PASİF FİLTRELER (13) ======================= */
   {
     id: "L1-01",
     lab: "Lab 01",
@@ -29,6 +29,12 @@ window.QUESTIONS_A = [
     type: "calc",
     difficulty: "Orta",
     question: "<code>R1 = 2.2 kΩ</code> ve <code>C1 = 15 nF</code> değerlerine sahip pasif RC LPF girişine fonksiyon üretecinden <code>2 Vpp</code> genlikli, <code>0 V</code> DC ofsetli ve <code>9000 Hz</code> frekanslı bir sinüs uygulanıyor. Osiloskop CH1'de (çıkışta) ölçülmesi beklenen tepeden tepeye gerilim yaklaşık kaç <code>Vpp</code>'dir?",
+    visual: {
+      kind: "circuit",
+      caption: "Lab 01 Section 1 — 9 kHz Sinüs Uygulanan Pasif RC LPF",
+      schematic: "lpf_rc",
+      params: { R: "R1 = 2.2 kΩ", C: "C1 = 15 nF" }
+    },
     options: ["1.96 Vpp", "1.41 Vpp", "0.94 Vpp", "0.42 Vpp", "0.20 Vpp"],
     answer: 2,
     hint: "Önce f_c ≈ 4.82 kHz değerini bulun, ardından |H(f)| = 1 / √(1 + (f/f_c)²) ile giriş genliğini çarpın.",
@@ -49,7 +55,7 @@ window.QUESTIONS_A = [
       timePerDivLabel: "100 µs/div",
       traces: [
         { label: "CH0 (Giriş)", color: "#38bdf8", vPerDiv: 1, posDiv: 1.8, wave: { type: "square", amp: 1, freq: 4000 } },
-        { label: "CH1 (LPF Çıkış)", color: "#22c55e", vPerDiv: 1, posDiv: -1.8, wave: { type: "sine", amp: 0.95, freq: 4000, phase: -0.7 } }
+        { label: "CH1 (LPF Çıkış)", color: "#22c55e", vPerDiv: 1, posDiv: -1.8, wave: { type: "lpf_square", amp: 1, freq: 4000, fc: 4823 } }
       ]
     },
     options: [
@@ -114,7 +120,13 @@ window.QUESTIONS_A = [
     lab: "Lab 01",
     type: "calc",
     difficulty: "İleri",
-    question: "Merkez frekansı <code>f_0 ≈ 10.73 kHz</code> olan Lab 01'deki pasif BPF girişine fonksiyon üretecinden <code>3300 Hz</code> frekanslı bir <strong>kare dalga</strong> uygulanıyor. Osiloskopta BPF çıkışında (CH1) gözlemlenecek baskın işaretin türü ve frekansı aşağıdakilerden hangisidir?",
+    question: "Merkez frekansı <code>f_0 ≈ 10.73 kHz</code> olan şekildeki Lab 01 pasif BPF girişine fonksiyon üretecinden <code>3300 Hz</code> frekanslı bir <strong>kare dalga</strong> uygulanıyor. Osiloskopta BPF çıkışında (CH1) gözlemlenecek baskın işaretin türü ve frekansı aşağıdakilerden hangisidir?",
+    visual: {
+      kind: "circuit",
+      caption: "Lab 01 Step 16 — 3300 Hz Kare Dalga Uygulanan Paralel LC Tanklı BPF",
+      schematic: "bpf_rlc",
+      params: { R: "R3 = 2.2 kΩ", L: "L1 = 1 mH", C: "C3 = 220 nF" }
+    },
     options: [
       "Kare dalga, 3300 Hz",
       "Üçgen dalga, 3300 Hz",
@@ -148,7 +160,13 @@ window.QUESTIONS_A = [
     lab: "Lab 01",
     type: "calc",
     difficulty: "Orta",
-    question: "Pasif RC HPF (<code>C2 = 15 nF</code>, <code>R2 = 2.2 kΩ</code>, <code>f_c ≈ 4.82 kHz</code>) girişine <code>2 Vpp</code>, <code>1000 Hz</code> sinüs uygulandığında çıkış genliği yaklaşık kaç <code>Vpp</code> ölçülür?",
+    question: "Şekildeki pasif RC HPF (<code>C2 = 15 nF</code>, <code>R2 = 2.2 kΩ</code>, <code>f_c ≈ 4.82 kHz</code>) girişine <code>2 Vpp</code>, <code>1000 Hz</code> sinüs uygulandığında çıkış genliği yaklaşık kaç <code>Vpp</code> ölçülür?",
+    visual: {
+      kind: "circuit",
+      caption: "Lab 01 Section 2 — Pasif RC Yüksek Geçiren Filtre (HPF) Devresi",
+      schematic: "hpf_rc",
+      params: { C: "C2 = 15 nF", R: "R2 = 2.2 kΩ" }
+    },
     options: ["0.20 Vpp", "0.41 Vpp", "1.00 Vpp", "1.41 Vpp", "1.96 Vpp"],
     answer: 1,
     hint: "HPF kazancı |H(f)| = (f/f_c) / √(1 + (f/f_c)²) formülüyle hesaplanır.",
@@ -159,29 +177,29 @@ window.QUESTIONS_A = [
     lab: "Lab 01",
     type: "scope",
     difficulty: "Orta",
-    question: "Aşağıdaki osiloskop çıktısında bir pasif RC LPF'nin girişi (CH0) ve çıkışı (CH1) aynı <code>V/div</code> ayarında görülmektedir. Giriş <code>2 Vpp</code> olduğuna göre, test edilen sinüs frekansı filtrenin kesim frekansı <code>f_c</code>'ye göre nerededir?",
+    question: "Aşağıdaki osiloskop çıktısında Lab 01'deki pasif RC LPF'nin girişi (<code>CH0: 0.5 V/div</code>) ve çıkışı (<code>CH1: 0.5 V/div</code>) <code>Timebase = 20 µs/div</code> ölçeğinde görülmektedir. Izgaradan giriş/çıkış tepeden tepeye gerilimlerini ve periyodu okuyarak test frekansını (<code>f</code>), genlik kazancını (<code>|H(f)|</code>) ve desibel karşılığını bulunuz.",
     visual: {
       kind: "scope",
-      caption: "Pasif RC LPF Giriş (CH0) ve Çıkış (CH1) Karşılaştırması",
+      caption: "Lab 01 Step 7 — Osiloskoptan Genlik Oranı (|H(f)|), dB Kazanç ve Frekans Ölçümü",
       xDivs: 10,
       yDivs: 8,
-      timePerDivSec: 50e-6,
-      timePerDivLabel: "50 µs/div",
+      timePerDivSec: 20e-6,
+      timePerDivLabel: "20 µs/div",
       traces: [
-        { label: "CH0 (Giriş)", color: "#38bdf8", vPerDiv: 0.5, posDiv: 0, wave: { type: "sine", amp: 1.0, freq: 4823, phase: 0 } },
-        { label: "CH1 (Çıkış)", color: "#22c55e", vPerDiv: 0.5, posDiv: 0, wave: { type: "sine", amp: 0.707, freq: 4823, phase: -Math.PI / 4 } }
+        { label: "CH0 (Giriş)", color: "#38bdf8", vPerDiv: 0.5, posDiv: 0, wave: { type: "sine", amp: 1.0, freq: 8333.333, phase: 0 } },
+        { label: "CH1 (LPF Çıkış)", color: "#22c55e", vPerDiv: 0.5, posDiv: 0, wave: { type: "sine", amp: 0.5, freq: 8333.333, phase: -Math.PI / 3 } }
       ]
     },
     options: [
-      "f ≪ f_c (tam geçiş bandında)",
-      "f ≈ f_c (kesim frekansında; genlik 0.707 kat ve faz −45° geride)",
-      "f = 10 f_c (derin durdurma bandında)",
-      "f = 0 Hz (DC noktası)",
-      "Filtre aslında HPF'dir çünkü çıkış fazca ileridedir"
+      "f ≈ 4.82 kHz, |H(f)| = 0.707 (−3.0 dB)",
+      "f ≈ 8.33 kHz, |H(f)| = 0.50 (−6.0 dB)",
+      "f ≈ 8.33 kHz, |H(f)| = 0.25 (−12.0 dB)",
+      "f ≈ 5.00 kHz, |H(f)| = 0.50 (−3.0 dB)",
+      "f ≈ 12.0 kHz, |H(f)| = 0.50 (−6.0 dB)"
     ],
     answer: 1,
-    hint: "CH0 tepe değeri 2 bölme (1 V), CH1 tepe değeri ~1.41 bölme (~0.707 V) ve çıkış sağa (gecikmeye) kaymış.",
-    explanation: "CH0 tepe genliği <code>2 div × 0.5 V/div = 1.0 Vp</code> (<code>2 Vpp</code>), CH1 tepe genliği <code>≈ 1.41 div × 0.5 V/div = 0.707 Vp</code> (<code>1.414 Vpp</code>) olup <code>|H(f)| = 1/√2 ≈ 0.707</code> (−3 dB) değerindedir. Ayrıca CH1 yaklaşık 1/8 periyot (<code>−45°</code>) geridedir. Bu tam olarak 1. dereceden LPF'nin <strong>kesim frekansı</strong> (<code>f = f_c</code>) noktasıdır."
+    hint: "CH0 ±2 div (4 div pp), CH1 ±1 div (2 div pp) ve 1 tam periyot 6 div sürmektedir.",
+    explanation: "Giriş genliği: <code>V_in,pp = 4 div × 0.5 V/div = 2.0 Vpp</code>; çıkış genliği: <code>V_out,pp = 2 div × 0.5 V/div = 1.0 Vpp</code>.<br>Genlik oranı: <code>|H(f)| = 1.0 / 2.0 = 0.50</code> ⇒ <code>20 log₁₀(0.50) ≈ −6.02 dB</code>.<br>Bir tam periyot <code>T = 6 div × 20 µs/div = 120 µs ⇒ f = 1 / 120 µs ≈ 8.33 kHz</code> (teorik olarak da <code>f_c ≈ 4.82 kHz</code> için <code>√3 · f_c ≈ 8.35 kHz</code>'de kazanç 0.5 olur)."
   },
   {
     id: "L1-10",
@@ -228,6 +246,35 @@ window.QUESTIONS_A = [
     hint: "Frekans yükseldikçe çıkış genliği giriş genliğine (2 Vpp) yaklaşıyor; ~5 kHz civarında 1.41 Vpp (-3 dB) geçiliyor.",
     explanation: "Düşük frekansları (1 kHz) zayıflatıp frekans arttıkça çıkış genliğini <code>2 Vpp</code>'ye yaklaştıran ve ~4.8 kHz civarında <code>1.41 Vpp</code> (−3 dB) değerini geçen devre <strong>Pasif Yüksek Geçiren Filtre (HPF)</strong> devresidir."
   },
+  {
+    id: "L1-13",
+    lab: "Lab 01",
+    type: "scope",
+    difficulty: "Orta",
+    question: "Aşağıdaki pasif RC LPF osiloskop çıktısında (<code>CH0 ve CH1: 0.5 V/div</code>, <code>Timebase = 50 µs/div</code>) ızgara bölmelerinden sinyal periyodunu ve CH0 ile CH1 sıfır geçişleri arasındaki zaman gecikmesini okuyarak test edilen sinyalin frekansını (<code>f</code>) ve filtrenin oluşturduğu faz kaymasını (<code>φ</code>) hesaplayınız.",
+    visual: {
+      kind: "scope",
+      caption: "Lab 01 — Osiloskoptan Periyot (T) ve Faz Kayması (Δt) Ölçümü",
+      xDivs: 10,
+      yDivs: 8,
+      timePerDivSec: 50e-6,
+      timePerDivLabel: "50 µs/div",
+      traces: [
+        { label: "CH0 (Giriş)", color: "#38bdf8", vPerDiv: 0.5, posDiv: 0, wave: { type: "sine", amp: 1.0, freq: 5000, phase: 0 } },
+        { label: "CH1 (LPF Çıkış)", color: "#22c55e", vPerDiv: 0.5, posDiv: 0, wave: { type: "sine", amp: 0.707, freq: 5000, phase: -Math.PI / 4 } }
+      ]
+    },
+    options: [
+      "f = 2.5 kHz, φ = −90°",
+      "f = 5.0 kHz, φ = −45°",
+      "f = 5.0 kHz, φ = −90°",
+      "f = 10.0 kHz, φ = −45°",
+      "f = 5.0 kHz, φ = −22.5°"
+    ],
+    answer: 1,
+    hint: "T = 4 div × 50 µs/div ve φ = −360° × (Δt / T).",
+    explanation: "Bir tam periyot: <code>T = 4 div × 50 µs/div = 200 µs ⇒ f = 1 / 200 µs = 5.0 kHz</code>.<br>Zaman gecikmesi <code>Δt = 0.5 div = 25 µs</code> olduğundan faz kayması: <code>φ = −360° × (0.5 / 4) = −45°</code> (kesim frekansı noktası)."
+  },
 
   /* ======================= LAB 02: DSB MODÜLASYON & DEMODÜLASYON (13) ======================= */
   {
@@ -273,7 +320,7 @@ window.QUESTIONS_A = [
       timePerDivSec: 200e-6,
       timePerDivLabel: "200 µs/div",
       traces: [
-        { label: "CH1 (DSB-SC)", color: "#38bdf8", vPerDiv: 1, posDiv: 0, wave: { type: "dsb", A: 2.8, fm: 1000, fc: 16000 } }
+        { label: "CH1 (DSB-SC)", color: "#38bdf8", vPerDiv: 1, posDiv: 0, wave: { type: "dsb", A: 2.8, fm: 1000, fc: 16000, phaseM: -Math.PI / 2 } }
       ]
     },
     options: ["500 Hz", "1000 Hz", "2000 Hz", "4000 Hz", "8000 Hz"],
@@ -287,6 +334,18 @@ window.QUESTIONS_A = [
     type: "calc",
     difficulty: "Orta",
     question: "Lab 02 Section 3'te koherent DSB demodülatöründe taşıyıcı ile Yerel Osilatör (LO) arasındaki faz farkının (<code>φ</code>) etkisi inceleniyor. <code>φ = 0 rad</code> iken demodüle edilmiş mesajın genliği <code>1.60 Vpp</code> ölçüldüğüne göre, <code>φ = π/4 rad</code> yapıldığında teorik olarak kaç <code>Vpp</code> ölçülmesi beklenir?",
+    visual: {
+      kind: "scope",
+      caption: "Lab 02 Section 3 — φ = 0 Referans Durumu: Orijinal Mesaj (CH0) ve Demodüle Çıkış (CH1, 1.60 Vpp)",
+      xDivs: 10,
+      yDivs: 8,
+      timePerDivSec: 100e-6,
+      timePerDivLabel: "100 µs/div",
+      traces: [
+        { label: "CH0 (Mesaj)", color: "#38bdf8", vPerDiv: 1, posDiv: 2.0, wave: { type: "sine", amp: 1.6, freq: 2000 } },
+        { label: "CH1 (Demodüle, φ=0)", color: "#22c55e", vPerDiv: 0.5, posDiv: -2.0, wave: { type: "sine", amp: 0.8, freq: 2000 } }
+      ]
+    },
     options: ["1.60 Vpp", "1.13 Vpp", "0.80 Vpp", "0.40 Vpp", "0.00 Vpp"],
     answer: 1,
     hint: "Koherent DSB demodülasyonunda LPF çıkışı cos(φ) çarpanı ile ölçeklenir.",
@@ -409,55 +468,78 @@ window.QUESTIONS_A = [
   {
     id: "L2-10",
     lab: "Lab 02",
-    type: "calc",
-    difficulty: "Temel",
-    question: "Tek tonlu bir DSB-SC işaretinde alt yan bandın (LSB) gücü <code>12.5 mW</code> ve üst yan bandın (USB) gücü <code>12.5 mW</code> olarak ölçülmüştür. Bu DSB-SC işaretinin toplam gücü ve modülasyon verimi (<code>η</code>) nedir?",
+    type: "scope",
+    difficulty: "Orta",
+    question: "Aşağıdaki osiloskop çıktısında (<code>CH1: 1 V/div</code>, <code>Timebase: 100 µs/div</code>) tek tonlu sinüzoidal mesajla üretilmiş bir <strong>DSB-SC</strong> işareti (<code>s(t) = A cos(2π f_m t) cos(2π f_c t)</code>) görülmektedir. Izgaradan maksimum zarf tepe genliğini (<code>A</code>) okuyarak <code>R_L = 50 Ω</code> yük direnci üzerindeki ortalama toplam gücü ve modülasyon verimini (<code>η</code>) hesaplayınız.",
+    visual: {
+      kind: "scope",
+      caption: "Lab 02 — Osiloskoptan DSB-SC Zarf Genliği Okuyarak Güç ve Verim Hesabı (R_L = 50 Ω)",
+      xDivs: 10,
+      yDivs: 8,
+      timePerDivSec: 100e-6,
+      timePerDivLabel: "100 µs/div",
+      traces: [
+        { label: "CH1 (DSB-SC)", color: "#f43f5e", vPerDiv: 1, posDiv: 0, wave: { type: "dsb", A: 2.0, fm: 1000, fc: 20000, phaseM: -Math.PI / 2 } }
+      ]
+    },
     options: [
-      "25 mW ve %33.3",
-      "25 mW ve %50",
-      "25 mW ve %100",
-      "50 mW ve %50",
-      "12.5 mW ve %100"
+      "10 mW ve %50",
+      "20 mW ve %33.3",
+      "20 mW ve %100",
+      "40 mW ve %100",
+      "80 mW ve %50"
     ],
     answer: 2,
-    hint: "DSB-SC'de taşıyıcı gücü P_c = 0'dır. Verim η = P_yanbant / P_toplam.",
-    explanation: "Taşıyıcı bastırıldığından <code>P_c = 0</code> ve toplam güç <code>P_top = P_LSB + P_USB = 12.5 + 12.5 = 25 mW</code>'tır. Gücün tamamı bilgi taşıyan yan bantlarda olduğu için verim <code>η = 25 / 25 = %100</code>'dür."
+    hint: "s(t) = A cos(ω_m t)cos(ω_c t) = (A/2)cos((ω_c−ω_m)t) + (A/2)cos((ω_c+ω_m)t). Her bir yan bandın tepe genliği A/2'dir!",
+    explanation: "Izgaradan maksimum zarf tepe genliği <code>A = 2 div × 1 V/div = 2.0 V</code> okunur.<br><code>s(t) = 2 cos(ω_m t)cos(ω_c t) = 1·cos((ω_c−ω_m)t) + 1·cos((ω_c+ω_m)t)</code> olduğundan alt ve üst yan bantların her birinin tepe genliği <code>1.0 V</code> (<code>V_rms = 1/√2 V</code>)'dur.<br>Her yan bandın gücü: <code>P_LSB = P_USB = ((1/√2)² / 50) × 1000 = 10 mW</code> ⇒ Toplam güç <code>P_top = 20 mW</code> (veya <code>A² / (4 R_L) = 4 / 200 = 0.02 W = 20 mW</code>). Taşıyıcı bastırıldığından verim <code>η = %100</code>'dür."
   },
   {
     id: "L2-11",
     lab: "Lab 02",
     type: "scope",
     difficulty: "Orta",
-    question: "Aşağıdaki osiloskop ekranında DSB demodülasyonunun <strong>LPF öncesi</strong> aşaması (<code>DSB × LO</code> çarpımı) görülmektedir. Bu sinyalin içinde gizli mesaj bileşeni ile hızlı titreşim (ripple) hangi frekanslardadır? (<code>f_m = 2 kHz, f_c = 20 kHz</code>)",
+    question: "Aşağıdaki osiloskop ekranında Lab 02 Step 5.2'deki koherent DSB demodülatörünün orijinal mesaj girişi (<code>CH0</code>) ve <strong>LPF öncesi</strong> çarpım çıkışı (<code>CH1: DSB × LO</code>) birlikte görülmektedir (<code>Timebase = 50 µs/div</code>). Osiloskop bölmelerinden mesaj periyodunu ve CH1'deki hızlı titreşim sıklığını okuyarak CH1 sinyalinin içindeki mesaj bileşeni ile LPF tarafından bastırılacak yüksek frekanslı yan bant bileşenlerini belirleyiniz.",
     visual: {
       kind: "scope",
-      caption: "Lab 02 Step 5.2 — LPF Öncesi Çarpım Çıkışı (DSB × LO)",
+      caption: "Lab 02 Step 5.2 — CH0: Mesaj m(t) ve CH1: LPF Öncesi Çarpım Çıkışı (DSB × LO)",
       xDivs: 10,
       yDivs: 8,
       timePerDivSec: 50e-6,
       timePerDivLabel: "50 µs/div",
       traces: [
-        { label: "CH1 (DSB × LO)", color: "#f59e0b", vPerDiv: 1, posDiv: 0, wave: { type: "dsb_x_lo", A: 3.0, fm: 2000, fc: 20000, phi: 0 } },
-        { label: "Gizli Mesaj (1/2 m(t))", color: "#22c55e", vPerDiv: 1, posDiv: 0, dashed: true, wave: { type: "sine", amp: 1.5, freq: 2000 } }
+        { label: "CH0 (Mesaj m(t))", color: "#38bdf8", vPerDiv: 1, posDiv: 2.2, wave: { type: "sine", amp: 1.3, freq: 2000 } },
+        { label: "CH1 (DSB × LO)", color: "#f59e0b", vPerDiv: 1, posDiv: -1.9, wave: { type: "dsb_x_lo", A: 2.0, fm: 2000, fc: 20000, phi: 0 } }
       ]
     },
     options: [
-      "Gizli mesaj: 2 kHz; hızlı titreşim: 20 kHz",
-      "Gizli mesaj: 2 kHz; hızlı titreşim: 38 kHz ve 42 kHz",
-      "Gizli mesaj: 4 kHz; hızlı titreşim: 22 kHz",
-      "Gizli mesaj: 18 kHz; hızlı titreşim: 22 kHz",
-      "Gizli mesaj: 20 kHz; hızlı titreşim: 40 kHz"
+      "Mesaj bileşeni: 2 kHz; yüksek frekanslı bileşenler: 18 kHz ve 22 kHz",
+      "Mesaj bileşeni: 2 kHz; yüksek frekanslı bileşenler: 38 kHz ve 42 kHz",
+      "Mesaj bileşeni: 4 kHz; yüksek frekanslı bileşenler: 20 kHz ve 40 kHz",
+      "Mesaj bileşeni: 1 kHz; yüksek frekanslı bileşenler: 39 kHz ve 41 kHz",
+      "Mesaj bileşeni: 2 kHz; yüksek frekanslı bileşen: yalnızca 20 kHz"
     ],
     answer: 1,
-    hint: "cos(ω_m t) cos²(ω_c t) = ½ cos(ω_m t) + ½ cos(ω_m t) cos(2ω_c t) özdeşliğini açın.",
-    explanation: "<code>DSB × LO = cos(ω_m t) cos²(ω_c t) = ½ cos(ω_m t) + ¼ cos((2ω_c − ω_m)t) + ¼ cos((2ω_c + ω_m)t)</code>.<br><code>f_m = 2 kHz, f_c = 20 kHz</code> için istenen bileşen <strong>2 kHz</strong>, LPF ile atılacak hızlı bileşenler ise <code>2(20) ± 2 =</code> <strong>38 kHz ve 42 kHz</strong>'dir."
+    hint: "CH0'da 1 mesaj periyodu 10 div (500 µs) sürüyor; CH1'de ise her 1 div (50 µs) içinde 2 adet hızlı cos²(ω_c t) tepesi (2f_c = 40 kHz) bulunuyor.",
+    explanation: "CH0'dan 1 tam mesaj periyodu <code>T_m = 10 div × 50 µs/div = 500 µs ⇒ f_m = 2 kHz</code> okunur.<br>CH1'de her <code>1 div = 50 µs</code> içine <code>2</code> hızlı titreşim periyodu sığmaktadır ⇒ <code>2 f_c = 2 / 50 µs = 40 kHz ⇒ f_c = 20 kHz</code>.<br><code>DSB × LO = ½ cos(ω_m t) + ¼ cos((2ω_c − ω_m)t) + ¼ cos((2ω_c + ω_m)t)</code> özdeşliği gereği istenen mesaj bileşeni <strong>2 kHz</strong>, LPF ile bastırılacak yüksek frekanslı bileşenler ise <code>40 ± 2 =</code> <strong>38 kHz ve 42 kHz</strong>'dir."
   },
   {
     id: "L2-12",
     lab: "Lab 02",
     type: "practice",
     difficulty: "Temel",
-    question: "Lab 02, 03, 05 ve 06 deneylerinin tamamında osiloskopta <code>CH0 Vertical Position = 0 V</code> ve <code>CH1 Vertical Position = −3.3 V</code> ayarlanmasının pratik sebebi nedir?",
+    question: "Lab 02, 03, 05 ve 06 deneylerinin tamamında osiloskopta aşağıda gösterildiği gibi <code>CH0 Vertical Position = 0 V</code> ve <code>CH1 Vertical Position = −3.3 V</code> ayarlanmasının pratik sebebi nedir?",
+    visual: {
+      kind: "scope",
+      caption: "Lab 02 Step 3 — Tek Kutuplu (0–3.3 V) DAC Çıkışlarının Dikey Pozisyon Ayarıyla İzlenmesi",
+      xDivs: 10,
+      yDivs: 8,
+      timePerDivSec: 100e-6,
+      timePerDivLabel: "100 µs/div",
+      traces: [
+        { label: "CH0 (Pos: 0V)", color: "#38bdf8", vPerDiv: 1, posDiv: 0, wave: { type: "sine", dc: 1.65, amp: 1.4, freq: 2000 } },
+        { label: "CH1 (Pos: −3.3V)", color: "#f43f5e", vPerDiv: 1, posDiv: -3.3, wave: { type: "dsb", dc: 1.65, A: 1.5, fm: 2000, fc: 24000 } }
+      ]
+    },
     options: [
       "CH1 kanalının negatif gerilim ölçmesini engellemek",
       "DAC çıkışları 0–3.3 V aralığında tek kutuplu olduğu için CH1'i −3.3 V aşağı kaydırarak üst yarıda mesajı (0..+3.3 V), alt yarıda modüleli sinyali (−3.3..0 V) çakışmadan altlı üstlü görmek",
@@ -487,13 +569,13 @@ window.QUESTIONS_A = [
     explanation: "DSB-SC sinyalinin zarfı <code>|m(t)|</code> şeklindedir. Zarf dedektörü faz terslenmesine duyarsız olduğundan mesajın negatif alternanslarını da pozitif olarak çıkarır (frekans iki katına çıkmış tam dalga doğrultulmuş bozuk sinyal). Bu yüzden DSB-SC için <strong>koherent demodülatör</strong> gerekir."
   },
 
-  /* ======================= LAB 03: AM MODÜLASYON & DEMODÜLASYON (14) ======================= */
+  /* ======================= LAB 03: AM MODÜLASYON & DEMODÜLASYON (15) ======================= */
   {
     id: "L3-01",
     lab: "Lab 03",
     type: "scope",
     difficulty: "Temel",
-    question: "Aşağıdaki osiloskop ekranında bir AM modüleli işaret görülmektedir (<code>CH1: 1 V/div</code>). Ekrandaki bölme sayılarından <code>A_max</code> ve <code>A_min</code> değerlerini okuyarak modülasyon indeksini (<code>m_a</code>) hesaplayınız.",
+    question: "Aşağıdaki osiloskop ekranında bir AM modüleli işaret görülmektedir (<code>CH1: 1 V/div</code>). Ekrandaki imleç ve bölme okumalarından maksimum ve minimum zarf değerlerini belirleyerek modülasyon indeksini (<code>m_a</code>) hesaplayınız.",
     visual: {
       kind: "scope",
       caption: "Lab 03 — Osiloskop Ekranından AM Modülasyon İndeksi (m_a) Hesabı",
@@ -505,8 +587,8 @@ window.QUESTIONS_A = [
         { label: "CH1 (AM)", color: "#38bdf8", vPerDiv: 1, posDiv: 0, wave: { type: "am", Ac: 2.0, ma: 0.5, fm: 2000, fc: 30000 } }
       ],
       cursors: [
-        { axis: "y", div: 3.0, label: "+3 div (A_max)", color: "#22c55e" },
-        { axis: "y", div: 1.0, label: "+1 div (A_min)", color: "#f59e0b" }
+        { axis: "y", div: 3.0, label: "Cursor Y1: +3.0 div", color: "#22c55e" },
+        { axis: "y", div: 1.0, label: "Cursor Y2: +1.0 div", color: "#f59e0b" }
       ]
     },
     options: ["0.25", "0.33", "0.50", "0.67", "0.75"],
@@ -574,9 +656,21 @@ window.QUESTIONS_A = [
   {
     id: "L3-04",
     lab: "Lab 03",
-    type: "practice",
+    type: "scope",
     difficulty: "Orta",
-    question: "Lab 03 Step 10 ve ön hazırlık sorusu: Aşırı modüle edilmiş (<code>m_a = 2</code>) bir AM işareti <strong>zarf dedektörü</strong> ile demodüle edilmeye çalışıldığında ne sorun oluşur; aynı işaret <strong>koherent (çarpım) demodülatör</strong> ile geri kazanılabilir mi?",
+    question: "Lab 03 Step 9 ve Step 10: Aşağıdaki osiloskop ekranında aşırı modüle edilmiş (<code>m_a = 2</code>) bir AM işareti (<code>CH0</code>) ve bu işaretin <strong>diyotlu zarf dedektörü çıkışı</strong> (<code>CH1</code>) görülmektedir. Zarf dedektöründe gözlenen bozulmanın nedeni nedir ve aynı işaret <strong>koherent (çarpım) demodülatör</strong> ile bozulmadan geri kazanılabilir mi?",
+    visual: {
+      kind: "scope",
+      caption: "Lab 03 Step 9 — Aşırı Modüleli AM (m_a = 2) İşaretinin Zarf Dedektörü Çıkışı (CH1)",
+      xDivs: 10,
+      yDivs: 8,
+      timePerDivSec: 100e-6,
+      timePerDivLabel: "100 µs/div",
+      traces: [
+        { label: "CH0 (AM, m_a=2)", color: "#38bdf8", vPerDiv: 1, posDiv: 1.8, wave: { type: "am", Ac: 0.65, ma: 2.0, fm: 2000, fc: 28000 } },
+        { label: "CH1 (Zarf Çıkışı)", color: "#f43f5e", vPerDiv: 1, posDiv: -2.4, lineWidth: 2.2, wave: { type: "envelope_sim", Ac: 0.65, ma: 2.0, fm: 2000, fc: 28000, tau: 110e-6 } }
+      ]
+    },
     options: [
       "Her iki demodülatör de mesajı bozulmadan geri kazanır.",
       "Zarf dedektörü negatif zarfı bozarak kırpılmış/katlanmış hatalı çıkış verir; ancak taşıyıcıyla eş fazlı koherent demodülatör aşırı modüleli AM işaretini bozulmadan geri kazanabilir.",
@@ -610,7 +704,13 @@ window.QUESTIONS_A = [
     lab: "Lab 03",
     type: "practice",
     difficulty: "Orta",
-    question: "Lab 03 zarf dedektörü devresinde <code>10 kΩ</code> potansiyometreye seri olarak konulan <code>R2 = 100 Ω</code> direncinin temel işlevi nedir?",
+    question: "Şekildeki Lab 03 zarf dedektörü devresinde <code>R1 = 10 kΩ</code> potansiyometreye seri olarak konulan <code>R2 = 100 Ω</code> direncinin temel işlevi nedir?",
+    visual: {
+      kind: "circuit",
+      caption: "Lab 03 Section 2 — Zarf Dedektöründe R2 = 100 Ω Seri Koruma Direnci",
+      schematic: "envelope",
+      params: { Rpot: "R1 = 10 kΩ (pot)", R2: "R2 = 100 Ω", C: "C1 = 100 nF" }
+    },
     options: [
       "Diyotun eşik gerilimini 0.7 V'tan 0 V'a düşürmek",
       "Potansiyometre 0 Ω konumuna getirildiğinde diyot ve DAC çıkışının doğrudan GND'ye kısa devre olmasını (aşırı akımı) önlemek",
@@ -630,7 +730,7 @@ window.QUESTIONS_A = [
     question: "Aşağıdaki osiloskop çıktısında bir AM zarf dedektörünün çıkışında (CH1) mesajın düşen kenarlarında düz/eğimli kesilmeler (<strong>diyagonal kırpılma — diagonal clipping</strong>) görülmektedir. Bu bozulmayı gidermek için potansiyometre direnci <code>R1</code> nasıl değiştirilmelidir?",
     visual: {
       kind: "scope",
-      caption: "AM Zarf Dedektörü Çıkışı — Hatalı Zaman Sabiti (τ) Gözlemi",
+      caption: "AM Zarf Dedektörü Çıkışı — Hatalı Zaman Sabiti (τ) Gözlemi (ideal diyot)",
       xDivs: 10,
       yDivs: 8,
       timePerDivSec: 200e-6,
@@ -659,7 +759,7 @@ window.QUESTIONS_A = [
     question: "Aşağıdaki osiloskop çıktısında zarf dedektörü çıkışında (CH1) mesaj işaretinin üzerine binmiş çok yoğun yüksek frekanslı <strong>taşıyıcı dalgacığı (ripple)</strong> görülmektedir. Bunun nedeni ve çözümü nedir?",
     visual: {
       kind: "scope",
-      caption: "AM Zarf Dedektörü Çıkışı — Aşırı Dalgacık (Ripple) Durumu",
+      caption: "AM Zarf Dedektörü Çıkışı — Aşırı Dalgacık (Ripple) Durumu (ideal diyot)",
       xDivs: 10,
       yDivs: 8,
       timePerDivSec: 150e-6,
@@ -694,19 +794,19 @@ window.QUESTIONS_A = [
   {
     id: "L3-10",
     lab: "Lab 03",
-    type: "calc",
+    type: "practice",
     difficulty: "Temel",
-    question: "Klasik tek tonlu bir AM işaretinde aşırı modülasyona girmeden (<code>m_a ≤ 1</code>) ulaşılabilecek en yüksek modülasyon verimi yüzde kaçtır ve hangi <code>m_a</code> değerinde elde edilir?",
+    question: "Lab 03 Step 5 sorusundan: Osiloskopta gözlemlenen modüleli bir işaretin (DSB-SC, SSB veya FM değil de) aşırı modülasyona girmemiş klasik bir <strong>AM (<code>0 &lt; m_a &lt; 1</code>)</strong> işareti olduğunu gösteren ayırt edici zaman-uzayı özelliği nedir?",
     options: [
-      "%25 (m_a = 0.5)",
-      "%33.3 (m_a = 1.0)",
-      "%50.0 (m_a = 1.0)",
-      "%66.7 (m_a = 1.0)",
-      "%100 (m_a = 1.0)"
+      "Zarfın tamamen sabit kalıp taşıyıcı sıklığının mesajla değişmesi",
+      "Taşıyıcı frekansı sabit kalırken, hem üst zarfın hem de simetrik alt zarfın sıfıra inip 180° faz terslenmesine uğramadan mesaj işaretinin dalga şeklini birebir takip etmesi",
+      "Mesajın her sıfır geçişinde zarfın sıfıra inip taşıyıcıda 180° faz terslenmesi oluşması",
+      "İşaretin yalnızca tek bir sabit frekanslı sinüs dalgasından oluşması",
+      "Negatif alternansların tamamen kırpılmış olması"
     ],
     answer: 1,
-    hint: "η = m_a² / (2 + m_a²) ifadesinde m_a = 1 koyun.",
-    explanation: "Aşırı modülasyon sınırı <code>m_a = 1</code> için:<br><code>η_max = 1² / (2 + 1²) = 1/3 ≈ %33.3</code>. Gücün en az 2/3'ü her zaman taşıyıcıda kalır."
+    hint: "s_AM(t) = A_c [1 + m_a m(t)] cos(2π f_c t) ifadesinde 0 < m_a < 1 iken [1 + m_a m(t)] her zaman pozitiftir.",
+    explanation: "Klasik AM'de (<code>0 &lt; m_a &lt; 1</code>) büyük bir DC/taşıyıcı terimi eklendiği için <code>1 + m_a m(t) &gt; 0</code> koşulu korunur. Böylece osiloskopta üst zarf <code>+A_c[1 + m_a m(t)]</code> (alt zarf ise simetriği) sıfırı kesip faz terslenmesine uğramadan doğrudan <strong>mesaj dalga şeklini</strong> yansıtır."
   },
   {
     id: "L3-11",
@@ -730,10 +830,10 @@ window.QUESTIONS_A = [
     lab: "Lab 03",
     type: "scope",
     difficulty: "Orta",
-    question: "Aşağıdaki osiloskop çıktısında (<code>CH1: 1 V/div</code>) bir AM işaretinin üst zarfı <code>+4 div</code> ile <code>0 div</code> arasında salınmakta, ancak sıfırı geçip faz terslenmesine uğramamaktadır. Bu işaret için <code>m_a</code> ve modüle edilmemiş taşıyıcı tepe genliği <code>A_c</code> kaçtır?",
+    question: "Aşağıdaki osiloskop çıktısında (<code>CH1: 1 V/div</code>, <code>Timebase: 100 µs/div</code>) tek tonlu bir AM işareti görülmektedir. Izgara bölmelerinden maksimum ve minimum zarf genliklerini okuyarak modülasyon indeksini (<code>m_a</code>), modüle edilmemiş taşıyıcı tepe genliğini (<code>A_c</code>) ve modülasyon güç verimini (<code>η</code>) hesaplayınız.",
     visual: {
       kind: "scope",
-      caption: "Kritik Modülasyon (m_a = 1) Osiloskop Gözlemi",
+      caption: "Lab 03 — Osiloskop Izgarasından m_a, A_c ve Güç Verimi (η) Okuma",
       xDivs: 10,
       yDivs: 8,
       timePerDivSec: 100e-6,
@@ -743,15 +843,15 @@ window.QUESTIONS_A = [
       ]
     },
     options: [
-      "m_a = 1.0, A_c = 4 V",
-      "m_a = 1.0, A_c = 2 V",
-      "m_a = 0.5, A_c = 2 V",
-      "m_a = 2.0, A_c = 2 V",
-      "m_a = 0.75, A_c = 3 V"
+      "m_a = 1.0, A_c = 4 V, η = %50.0",
+      "m_a = 1.0, A_c = 2 V, η = %33.3",
+      "m_a = 0.5, A_c = 2 V, η = %11.1",
+      "m_a = 2.0, A_c = 2 V, η = %66.7",
+      "m_a = 1.0, A_c = 2 V, η = %50.0"
     ],
     answer: 1,
-    hint: "A_c = (A_max + A_min) / 2 ve m_a = (A_max − A_min) / (A_max + A_min).",
-    explanation: "Ekrandan <code>A_max = 4 V</code>, <code>A_min = 0 V</code> okunur.<br><code>m_a = (4 − 0) / (4 + 0) = 1.0</code> (%100 kritik modülasyon).<br>Modüle edilmemiş taşıyıcı genliği: <code>A_c = (A_max + A_min) / 2 = (4 + 0) / 2 = 2 V</code>."
+    hint: "Izgaradan A_max ve A_min değerlerini okuyup A_c = (A_max + A_min)/2, m_a = (A_max − A_min)/(A_max + A_min) ve η = m_a²/(2 + m_a²) bağıntılarını kullanın.",
+    explanation: "Izgaradan üst zarf tepe değeri <code>A_max = 4 div × 1 V/div = 4 V</code>, minimum zarf değeri ise tam merkez eksende <code>A_min = 0 div = 0 V</code> okunur (faz terslenmesi yoktur).<br><code>m_a = (4 − 0) / (4 + 0) = 1.0</code> (%100 kritik modülasyon).<br>Modüle edilmemiş taşıyıcı tepe genliği: <code>A_c = (4 + 0) / 2 = 2 V</code>.<br>Maksimum tek tonlu AM verimi: <code>η = 1² / (2 + 1²) = 1/3 ≈ %33.3</code>."
   },
   {
     id: "L3-13",
@@ -780,5 +880,37 @@ window.QUESTIONS_A = [
     answer: 2,
     hint: "1/f_c = 40 µs ve 1/f_m = 1000 µs değerlerini hesaplayıp geometrik ortalamaya yakın olanı seçin.",
     explanation: "<code>T_c = 1/25 kHz = 40 µs</code> ve <code>T_m = 1/1 kHz = 1000 µs</code>.<br>İdeal zaman sabiti ikisinin arasında (yaklaşık geometrik ortalama <code>√(40 × 1000) = 200 µs</code>) olmalıdır. <code>R_top = 2.0 kΩ</code> için <code>τ = 2000 × 100 nF = 200 µs</code> olup hem taşıyıcı dalgacığını bastırır hem diyagonal kırpılmadan kaçınır."
+  },
+  {
+    id: "L3-15",
+    lab: "Lab 03",
+    type: "scope",
+    difficulty: "İleri",
+    question: "Aşağıdaki AM osiloskop çıktısını (<code>CH1: 1 V/div</code>, <code>Timebase: 50 µs/div</code>), yatay imleç (cursor) okumalarını ve ızgara bölmelerini kullanarak bu AM işaretinin modülasyon indeksini (<code>m_a</code>), mesaj frekansını (<code>f_m</code>) ve taşıyıcı frekansını (<code>f_c</code>) sırasıyla hesaplayınız.",
+    visual: {
+      kind: "scope",
+      caption: "Lab 03 — Osiloskop Ekranından m_a, f_m ve f_c Değerlerini Birlikte Okuma",
+      xDivs: 10,
+      yDivs: 8,
+      timePerDivSec: 50e-6,
+      timePerDivLabel: "50 µs/div",
+      traces: [
+        { label: "CH1 (AM)", color: "#38bdf8", vPerDiv: 1, posDiv: 0, wave: { type: "am", Ac: 2.0, ma: 0.6, fm: 2000, fc: 40000 } }
+      ],
+      cursors: [
+        { axis: "y", div: 3.2, label: "Cursor Y1: +3.2 div", color: "#22c55e" },
+        { axis: "y", div: 0.8, label: "Cursor Y2: +0.8 div", color: "#f59e0b" }
+      ]
+    },
+    options: [
+      "m_a = 0.60, f_m = 2 kHz, f_c = 40 kHz",
+      "m_a = 0.50, f_m = 2 kHz, f_c = 20 kHz",
+      "m_a = 0.60, f_m = 4 kHz, f_c = 40 kHz",
+      "m_a = 0.75, f_m = 2 kHz, f_c = 40 kHz",
+      "m_a = 0.60, f_m = 2 kHz, f_c = 20 kHz"
+    ],
+    answer: 0,
+    hint: "m_a = (3.2 − 0.8)/(3.2 + 0.8), T_m = 10 × 50 µs, T_c = 50 µs / 2.",
+    explanation: "Modülasyon indeksi: <code>m_a = (3.2 − 0.8) / (3.2 + 0.8) = 2.4 / 4.0 = 0.60</code>.<br>Mesaj frekansı: <code>T_m = 10 div × 50 µs/div = 500 µs ⇒ f_m = 2 kHz</code>.<br>Taşıyıcı frekansı: <code>1 div = 50 µs</code> içine 2 periyot sığdığından <code>T_c = 25 µs ⇒ f_c = 40 kHz</code>."
   }
 ];
