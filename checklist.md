@@ -48,3 +48,11 @@ Bu dosya, Kocaeli Üniversitesi Analog Haberleşme Laboratuvarı (Lab 01–06) f
 - [x] PM ve VSB'nin föylerde geçmediğinin kontrolü (soru eklenmedi)
 - [x] 20.000 karıştırmada kota ve "ardışık aynı lab = 0" doğrulaması
 - [x] Çalıştırılabilir dosyanın yeniden derlenmesi ve 200 OK kontrolü
+
+## 7. 48 Soruluk Kürasyonlu Sürüm ve Föy Denetimi (28.12.2026)
+- [x] Lab 01–06 föy ve TeX dosyalarına göre soru bankasının en öğretici 48 soruya indirilmesi (`Lab 01: 6`, `Lab 02: 6`, `Lab 03: 6`, `Lab 04: 5`, `Lab 05: 11`, `Lab 06: 14`; sıfır kodlama sorusu)
+- [x] `js/app.js` içinde `LAB_QUOTAS` (`48/48` havuzla birebir hizalı) ve `OPEN_ENDED_OVERRIDES` senkronizasyonu (`L1-12`, `L2-09`, `L3-03`, `L3-14`, `L4-11` kaldırıldı; `L5-21` eklendi)
+- [x] `js/notes.js`, `js/visuals.js` ve `css/styles.css` dosyalarının değiştirilmeden korunması
+- [x] Önbellek sürümü (`?v=8`) ve `STORAGE_KEY` (`analog_comm_lab_paper_v8`) güncellemesi; `index.html` (`0 / 48`) ve `build/server.c` (`48 Soru`) güncellemesi
+- [x] Node.js sözdizimi, 34 görsel + 11 konu anlatımı görseli DOM/Canvas2D simülasyonu ve 20.000 tohumlu karıştırma testi (`ardışık aynı lab = 0`)
+- [x] `build/pack_assets.py` + `gcc` ile `analog_lab_final` yeniden derlemesi ve tüm varlıklar için HTTP `200 OK` duman testi

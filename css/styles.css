@@ -49,10 +49,11 @@ html, body {
   border-bottom: 2px solid transparent;
   background: transparent;
   color: #6b7280;
-  padding: 13px 12px 11px;
-  font-size: 0.9rem;
+  padding: 13px 10px 11px;
+  font-size: 0.87rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .tab-btn:hover {
@@ -367,13 +368,83 @@ html, body {
 }
 
 .note-list code,
-.compare-table code {
+.compare-table code,
+.lab-work-box code,
+.note-formula-box code,
+.formula-table code {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.9em;
+  font-size: 0.89em;
   background: #f3f4f6;
   padding: 1px 4px;
   border-radius: 3px;
   color: #111827;
+}
+
+.lab-work-box {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  background: #f9fafb;
+  border-left: 3px solid #111827;
+  font-size: 0.92rem;
+  color: #1f2937;
+}
+
+.lab-work-title,
+.note-formula-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #111827;
+  margin-bottom: 4px;
+}
+
+.note-formula-box {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.note-formula-list {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+  color: #1f2937;
+}
+
+.note-formula-list li {
+  margin-bottom: 4px;
+}
+
+.formula-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 0.89rem;
+}
+
+.formula-table th,
+.formula-table td {
+  border: 1px solid #d1d5db;
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.formula-table th {
+  background: #f9fafb;
+  font-weight: 700;
+  color: #111827;
+}
+
+.formula-expr {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #111827;
+  background: #f8fafc;
 }
 
 .compare-table {

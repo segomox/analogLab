@@ -5,15 +5,15 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "analog_comm_lab_paper_v7";
+  const STORAGE_KEY = "analog_comm_lab_paper_v8";
   const LETTERS = ["A", "B", "C", "D", "E"];
 
   const ALL_QUESTIONS = [
     ...(window.QUESTIONS_A || []),
     ...(window.QUESTIONS_B || [])
   ];
-  // Her sınavda deney başına soru sayısı: ağırlık SSB (Lab 05) ve FM (Lab 06) konularında (48/80 = %60)
-  const LAB_QUOTAS = { "Lab 01": 8, "Lab 02": 8, "Lab 03": 8, "Lab 04": 8, "Lab 05": 22, "Lab 06": 26 };
+  // Her sınavda deney başına soru sayısı: 48 soruluk havuzla birebir uyumlu (Temeller: 23/48 = %47.9, SSB + FM: 25/48 = %52.1)
+  const LAB_QUOTAS = { "Lab 01": 6, "Lab 02": 6, "Lab 03": 6, "Lab 04": 5, "Lab 05": 11, "Lab 06": 14 };
   const EXAM_SIZE = Object.values(LAB_QUOTAS).reduce((sum, n) => sum + n, 0);
   const QUESTION_BY_ID = new Map(ALL_QUESTIONS.map((q) => [q.id, q]));
 
@@ -21,13 +21,9 @@
   const OPEN_ENDED_OVERRIDES = {
     "L1-04": "Aşağıdaki osiloskop ekranında Lab 01'deki pasif Yüksek Geçiren Filtre (HPF: <code>C2 = 15 nF</code>, <code>R2 = 2.2 kΩ</code>, <code>f_c ≈ 4.82 kHz</code>) girişine <code>2000 Hz</code> kare dalga uygulandığında elde edilen çıkış (CH1) görülmektedir. Çıkışın neden sinüs, üçgen veya kare gibi belirgin bir dalga şekli olmadığını açıklayınız.",
     "L1-06": "Merkez frekansı <code>f_0 ≈ 10.73 kHz</code> olan şekildeki Lab 01 pasif BPF girişine fonksiyon üretecinden <code>3300 Hz</code> frekanslı bir <strong>kare dalga</strong> uygulanıyor. Osiloskopta BPF çıkışında (CH1) gözlemlenecek baskın işaretin türünü ve frekansını hesaplayarak açıklayınız.",
-    "L1-12": "Fonksiyon üretecinden <code>1 kHz</code> ile <code>9 kHz</code> arasında <code>2 Vpp</code> sinüs uygulanarak test edilen bir devrede çıkış genliği frekans arttıkça <code>0.41 Vpp → 1.28 Vpp → 1.44 Vpp → 1.56 Vpp → 1.76 Vpp</code> şeklinde sürekli artıyor. Bu devrenin hangi tür pasif filtre olduğunu gerekçesiyle yazınız.",
-    "L2-09": "<code>5 kHz</code> frekanslı bir <strong>kare dalga</strong> mesaj işareti <code>100 kHz</code> sinüs taşıyıcı ile DSB-SC modüle ediliyor. Oluşan DSB-SC işaretinin frekans bileşenlerini (harmonik konumlarını) belirleyiniz.",
-    "L3-03": "Aşağıdaki osiloskop çıktısındaki AM işaretinin modülasyon indeksi (<code>m_a</code>) değerinin 1'e göre durumunu (modülasyon rejimini) ve zarfta gözlenen fiziksel olayı açıklayınız.",
-    "L3-14": "<code>f_m = 1 kHz</code>, <code>f_c = 25 kHz</code> ve <code>m_a = 0.5</code> olan bir AM işaretini demodüle edecek zarf dedektöründe <code>C1 = 100 nF</code> kullanılıyor. <code>1/f_c ≪ τ ≪ 1/f_m</code> tasarım kuralına uygun bir toplam direnç (<code>R_top = R1 + R2</code>) ve zaman sabiti (<code>τ</code>) değeri hesaplayarak öneriniz.",
     "L4-05": "Lab 04 Step 11 sorusu: Bir <strong>AM</strong> işareti, DSB için kullanılan <strong>koherent demodülatör (çarpım + LPF)</strong> ile demodüle edilebilir mi? Frekans uzayı açısından matematiksel ifadelerle açıklayınız.",
-    "L4-11": "Aşağıdaki NI ELVIS II DSA spektrumu aynı mesaj ve aynı taşıyıcıyla üretilmiş iki farklı modüleli işareti (<strong>A işareti</strong> ve <strong>B işareti</strong>) karşılaştırmaktadır: <code>21 kHz</code> ve <code>29 kHz</code> yan bant tepeleri her iki işarette de ortak iken, <code>25 kHz</code> tepesi yalnızca <strong>A işaretinde</strong> bulunmaktadır. Buna göre A ve B modülasyon türlerini, mesaj frekansını ve her iki işaretin bant genişliğini belirleyiniz.",
     "L5-11": "Aynı mesaj işareti (bant genişliği <code>W</code>) için AM, DSB-SC ve SSB sistemlerini bant genişliği ve güç verimi açısından karşılaştırınız.",
+    "L5-21": "Lab 05 Step 11: Aşağıdaki osiloskop çıktısında (<code>0.5 V/div</code>, <code>Timebase = 20 µs/div</code>) <code>CH0</code> orijinal <code>5 kHz</code> mesajı, <code>CH1</code> ise SSB demodülatörünün <strong>gerçek RC LPF</strong> (<code>R_pot = 200 Ω</code>, <code>C1 = 100 nF</code>, <code>f_cut ≈ 7.96 kHz</code>) çıkışını (DC ofsetleri çıkarılmış olarak) göstermektedir. CH1 genliğinin CH0'ın yarısından da küçük olmasını ve faz gecikmesini matematiksel olarak hesaplayarak açıklayınız.",
     "L6-01": "Aşağıdaki osiloskop çıktısında (Lab 06 Step 4) CH0 mesaj işaretini, CH1 ise FM modüleli işareti göstermektedir. FM işaretinde taşıyıcı frekansının neden ve nasıl değiştiğini açıklayınız.",
     "L6-05": "FM haberleşme sistemlerinin iletim kanalındaki elektriksel gürültüye karşı AM, DSB-SC ve SSB'ye kıyasla neden daha dayanıklı olduğunu açıklayınız."
   };
@@ -129,6 +125,7 @@
   const tabMcq = document.getElementById("tabMcq");
   const tabOpen = document.getElementById("tabOpen");
   const tabNotes = document.getElementById("tabNotes");
+  const tabFormulas = document.getElementById("tabFormulas");
   const elBarRight = document.getElementById("examBarRight");
   const elCounter = document.getElementById("answeredCounter");
   const elList = document.getElementById("examQuestions");
@@ -155,6 +152,7 @@
     const isMcq = state.activeTab === "mcq";
     const isOpen = state.activeTab === "open";
     const isNotes = state.activeTab === "notes";
+    const isFormulas = state.activeTab === "formulas";
 
     tabMcq.classList.toggle("active", isMcq);
     tabMcq.setAttribute("aria-selected", String(isMcq));
@@ -162,8 +160,12 @@
     tabOpen.setAttribute("aria-selected", String(isOpen));
     tabNotes.classList.toggle("active", isNotes);
     tabNotes.setAttribute("aria-selected", String(isNotes));
+    if (tabFormulas) {
+      tabFormulas.classList.toggle("active", isFormulas);
+      tabFormulas.setAttribute("aria-selected", String(isFormulas));
+    }
 
-    elBarRight.classList.toggle("hidden", isNotes);
+    elBarRight.classList.toggle("hidden", isNotes || isFormulas);
     btnFinishTop.textContent = isMcq ? "Sınavı Bitir" : "Cevap Anahtarını Göster";
     btnFinishBottom.textContent = isMcq ? "Sınavı Bitir ve Değerlendir" : "Sınavı Bitir ve Cevap Anahtarını Göster";
   }
@@ -373,6 +375,21 @@
       h2.textContent = sec.title;
       box.appendChild(h2);
 
+      if (sec.labWork) {
+        const lw = document.createElement("div");
+        lw.className = "lab-work-box";
+        lw.innerHTML = `<div class="lab-work-title">Bu Labda Nelerle Uğraştık?</div><div>${sec.labWork}</div>`;
+        box.appendChild(lw);
+      }
+
+      if (sec.formulas && sec.formulas.length) {
+        const fb = document.createElement("div");
+        fb.className = "note-formula-box";
+        const items = sec.formulas.map((f) => `<li>${f}</li>`).join("");
+        fb.innerHTML = `<div class="note-formula-title">Temel Formüller</div><ul class="note-formula-list">${items}</ul>`;
+        box.appendChild(fb);
+      }
+
       const ul = document.createElement("ul");
       ul.className = "note-list";
       sec.points.forEach((pt) => {
@@ -426,10 +443,47 @@
     elList.appendChild(cmp);
   }
 
+  function renderFormulas() {
+    elList.innerHTML = "";
+    elResultBanner.classList.add("hidden");
+    elFinishWrap.classList.add("hidden");
+
+    (window.FORMULA_SHEET || []).forEach((sec) => {
+      const box = document.createElement("section");
+      box.className = "note-section";
+
+      const h2 = document.createElement("h2");
+      h2.textContent = sec.title;
+      box.appendChild(h2);
+
+      const table = document.createElement("table");
+      table.className = "formula-table";
+      const rowsHtml = (sec.rows || []).map((r) => `
+        <tr>
+          <td style="width:24%"><strong>${r.name}</strong></td>
+          <td class="formula-expr" style="width:40%">${r.formula}</td>
+          <td style="width:36%">${r.note}</td>
+        </tr>`).join("");
+
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Nicelik / Bağıntı</th>
+            <th>Formül</th>
+            <th>Föy Değeri &amp; Kullanım</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>`;
+      box.appendChild(table);
+      elList.appendChild(box);
+    });
+  }
+
   function render() {
     updateTabUI();
     if (state.activeTab === "mcq") renderMcq();
     else if (state.activeTab === "open") renderOpenEnded();
+    else if (state.activeTab === "formulas") renderFormulas();
     else renderNotes();
   }
 
@@ -477,6 +531,7 @@
   tabMcq.addEventListener("click", () => switchTab("mcq"));
   tabOpen.addEventListener("click", () => switchTab("open"));
   tabNotes.addEventListener("click", () => switchTab("notes"));
+  if (tabFormulas) tabFormulas.addEventListener("click", () => switchTab("formulas"));
   btnFinishTop.addEventListener("click", finishCurrent);
   btnFinishBottom.addEventListener("click", finishCurrent);
   btnResetTop.addEventListener("click", resetCurrent);
